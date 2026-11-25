@@ -108,12 +108,29 @@ ValueError: Found data on value of type '<class 'list'>' assigned to static attr
 
 Use `nnx.List([...])`.
 
+## Script form
+
+`minigpt_tpu.py` runs the same steps as the notebook, top to bottom, without the notebook shell
+lines: it downloads TinyStories if the file is missing, prints the first lines and the story
+count, checks the pinned versions, trains, times a step and generates a sample.
+
+```bash
+pip install -r requirements.txt
+python minigpt_tpu.py
+```
+
+It was run end to end inside a Colab TPU v5e-1 runtime on 2026-11-25 and printed the same losses
+and sample as the notebook. Installing `requirements.txt` into a fresh environment and running
+the script as a standalone process on a TPU VM were not tried.
+
 ## Files
 
 | File | Purpose |
 |---|---|
-| `minigpt_tpu.ipynb` | the notebook |
-| `build_notebook.py` | generates the notebook, so diffs stay readable |
+| `minigpt_tpu.ipynb` | the notebook, for Colab |
+| `minigpt_tpu.py` | the same steps as a plain Python script |
+| `requirements.txt` | the pinned stack for the script |
+| `build_notebook.py` | generates the notebook and the script from one source, so they cannot drift |
 | `env_check.py` | verifies the pinned stack on a runtime |
 
 License: Apache-2.0
