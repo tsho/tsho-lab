@@ -31,14 +31,15 @@ its own notebook on 8-chip hardware.
 3. Generate text
 4. Look at *why* the first step is slow and how batch size moves throughput
 
-Measured on Colab **TPU v5e-1**, 2026-11-01.
+Measured on Colab **TPU v5e-1** with `jax 0.12.1`, 2026-11-25.
 """))
 
 cells.append(md("""
 ## 1. Get the data first
 
-TinyStories is **1.8 GB** and takes a few minutes. Start it now — the cell blocks, so this is a
-good moment to talk through the Transformer itself.
+TinyStories is **1.8 GB**. On Colab the download took 14 seconds when this was last run
+(2026-11-25, about 138 MB/s); on a slower connection it can take a few minutes. The cell blocks
+until it finishes.
 """))
 
 cells.append(code("""
@@ -286,7 +287,7 @@ cells.append(md("""
 ## 7. Train
 
 Capped at `max_steps` so the cell finishes in a couple of minutes. A full epoch over TinyStories
-is roughly 30 minutes at 128.7 ms per step.
+is roughly 30 minutes at about 130 ms per step.
 
 Watch the `elapsed` column. Step 0 appears only after about 45 seconds, and from then on every
 50 steps take under 10 seconds. Section 8 takes that first step apart.
@@ -365,18 +366,19 @@ measures how fast Python queued the work, not how fast the TPU did it.
 cells.append(md("""
 ## 9. Batch size and throughput
 
-Measured on v5e-1 with this model, 2026-11-01:
+Measured on Colab v5e-1 with this model and `jax 0.12.1`, 2026-11-25. Steady is the median of
+ten steps after the first:
 
 | batch | first step | steady | tokens/s |
 |---:|---:|---:|---:|
-| 16 | 33.99 s | 23.2 ms | 176,824 |
-| 32 | 44.02 s | 34.7 ms | 235,907 |
-| 64 | 44.07 s | 65.1 ms | 251,626 |
-| **144** | 46.70 s | 128.7 ms | **286,381** |
+| 16 | 32.98 s | 23.2 ms | 176,384 |
+| 32 | 44.12 s | 35.1 ms | 233,080 |
+| 64 | 42.93 s | 62.8 ms | 260,976 |
+| **144** | 45.80 s | 130.3 ms | **282,828** |
 
 Nine times the batch buys 1.6x the throughput: the step time grows more slowly than the batch
 at the small end (16 to 32 costs 1.5x the time for 2x the tokens) and closer to proportion
-at the large end (64 to 144 costs 2.0x the time for 2.25x the tokens). Where the fixed per-step time goes was not profiled here. Since the
+at the large end (64 to 144 costs 2.1x the time for 2.25x the tokens). Where the fixed per-step time goes was not profiled here. Since the
 largest batch is still the fastest per token, `batch_size = 144` — the value the original
 tutorial picked for eight devices — is a reasonable default on one chip too.
 

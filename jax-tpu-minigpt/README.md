@@ -68,27 +68,27 @@ train. Measured on Colab v5e-1 (300 to 500 steps, batch 144):
 Excluding padding from the loss does not rescue `1e-3`: the loss over real tokens stays near 5.9.
 About 24% of the label positions are padding at `maxlen=256`.
 
-## Measurements (Colab TPU v5e-1, 2026-11-01, `jax 0.12.0.1`)
+## Measurements (Colab TPU v5e-1, 2026-11-25, `jax 0.12.1`)
 
-This batch-size table was taken with the previous pin and has not been re-measured on
-`jax 0.12.1`. A single run at batch 144 on `jax 0.12.1` (2026-11-25, v5e-1) gave a first step of
-46.56 s, a steady step of 127.8 ms and 288,341 tokens/s, in line with the last row.
+One run per batch size; steady is the median of ten steps after the first. The same sweep on
+the previous pin (`jax 0.12.0.1`, 2026-11-01) gave 23.2, 34.7, 65.1 and 128.7 ms: every batch size is within 4% of
+its earlier value, with single runs on both sides.
 
 miniGPT: `maxlen=256`, `embed_dim=256`, `num_heads=8`, `ff_dim=256`, 8 blocks, GPT-2 vocab.
 
 | batch | first step | steady | tokens/s |
 |---:|---:|---:|---:|
-| 16 | 33.99 s | 23.2 ms | 176,824 |
-| 32 | 44.02 s | 34.7 ms | 235,907 |
-| 64 | 44.07 s | 65.1 ms | 251,626 |
-| **144** | 46.70 s | 128.7 ms | **286,381** |
+| 16 | 32.98 s | 23.2 ms | 176,384 |
+| 32 | 44.12 s | 35.1 ms | 233,080 |
+| 64 | 42.93 s | 62.8 ms | 260,976 |
+| **144** | 45.80 s | 130.3 ms | **282,828** |
 
 Nine times the batch buys 1.6x the throughput: step time grows more slowly than the batch at the
 small end and closer to proportion at the large end. Where the fixed per-step time goes was not
 profiled. No out-of-memory at 144, so `batch_size = 144` — the value the original picked for
 eight devices — stays a reasonable default on one chip.
 
-The first step costs 34 to 47 seconds regardless of batch, which is tracing plus XLA
+The first step costs 33 to 46 seconds regardless of batch, which is tracing plus XLA
 compilation, not work. Timing it without `jax.block_until_ready` measures how fast Python queued
 the dispatch instead.
 
