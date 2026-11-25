@@ -131,6 +131,7 @@ num_transformer_blocks = 8
 batch_size = 144
 num_epochs = 1
 max_steps = 500             # cap the run; a full epoch is ~30 min on v5e-1
+learning_rate = 3e-4        # 1e-3 does not train this model; see section 6
 """))
 
 cells.append(md("""
@@ -245,6 +246,11 @@ cells.append(md("""
 
 `nnx.jit` compiles the whole step. The first call pays for tracing and XLA compilation; later
 calls hit the cache. Section 8 measures that gap.
+
+The learning rate is `3e-4`. With `1e-3` and no warmup this model stops learning almost at once:
+measured on this notebook, the loss stays between 4.7 and 5.4 for 500 steps and generation
+returns mostly `!` (token 0, the padding value). With `3e-4` the loss reaches about 3.1 by step
+300 and the samples read as TinyStories.
 """))
 
 cells.append(code("""
@@ -260,7 +266,7 @@ def train_step(model, optimizer, batch):
     return loss
 
 
-optimizer = nnx.Optimizer(model, optax.adam(1e-3), wrt=nnx.Param)
+optimizer = nnx.Optimizer(model, optax.adam(learning_rate), wrt=nnx.Param)
 """))
 
 cells.append(md("""
@@ -290,7 +296,7 @@ batch = next(iter(text_dl))
 
 m2 = MiniGPT(maxlen, vocab_size, embed_dim, num_heads, feed_forward_dim,
              num_transformer_blocks, rngs=nnx.Rngs(1))
-o2 = nnx.Optimizer(m2, optax.adam(1e-3), wrt=nnx.Param)
+o2 = nnx.Optimizer(m2, optax.adam(learning_rate), wrt=nnx.Param)
 
 t0 = time.perf_counter()
 jax.block_until_ready(train_step(m2, o2, batch))

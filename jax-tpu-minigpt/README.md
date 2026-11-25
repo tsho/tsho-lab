@@ -51,13 +51,28 @@ library that the Colab image ships (0.0.50 when last checked). The notebook and 
 both assert the `libtpu` version after the restart. The earlier pin, `jax 0.12.0.1`, kept
 `libtpu 0.0.50` and left the runtime untouched.
 
-**Status: the 0.12.1 pin has not yet been run on Colab.** The dependency metadata allows the
-combination (`flax 0.12.12` requires `jax>=0.11.1`), but whether Colab's TPU runtime works after
-`libtpu` is replaced is not verified.
+**Verified on Colab TPU v5e-1, 2026-11-25:** after the install cell and a restart, the runtime
+reports `jax 0.12.1`, `flax 0.12.12`, `optax 0.2.8`, `libtpu 0.0.53.1` and one TPU device, and
+every cell runs to the end. v6e-1 was not tried.
+
+## Learning rate
+
+The notebook trains with `optax.adam(3e-4)`. With `1e-3` and no warmup this model does not
+train. Measured on Colab v5e-1 (300 to 500 steps, batch 144):
+
+| Learning rate | Loss | Sample from "Once upon a time" |
+|---|---|---|
+| `1e-3` | stays between 4.7 and 5.4 for 500 steps | mostly `!` (token 0, the padding value) |
+| `3e-4` | 3.1 at step 300, 2.6 to 3.3 by steps 400-450 | reads as TinyStories |
+
+Excluding padding from the loss does not rescue `1e-3`: the loss over real tokens stays near 5.9.
+About 24% of the label positions are padding at `maxlen=256`.
 
 ## Measurements (Colab TPU v5e-1, 2026-11-01, `jax 0.12.0.1`)
 
-These were taken with the previous pin and have not been re-measured on `jax 0.12.1`.
+This batch-size table was taken with the previous pin and has not been re-measured on
+`jax 0.12.1`. A single run at batch 144 on `jax 0.12.1` (2026-11-25, v5e-1) gave a first step of
+46.56 s, a steady step of 127.8 ms and 288,341 tokens/s, in line with the last row.
 
 miniGPT: `maxlen=256`, `embed_dim=256`, `num_heads=8`, `ff_dim=256`, 8 blocks, GPT-2 vocab.
 
