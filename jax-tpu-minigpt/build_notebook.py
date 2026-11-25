@@ -257,7 +257,8 @@ cells.append(md("""
 ## 6. Loss and training step
 
 `nnx.jit` compiles the whole step. The first call pays for tracing and XLA compilation; later
-calls hit the cache. Section 8 measures that gap.
+calls with the same model and optimizer objects reuse the compiled program. Section 8 measures
+that gap.
 
 The learning rate is `3e-4`. With `1e-3` and no warmup this model stops learning almost at once:
 measured on this notebook, the loss stays between 4.7 and 5.4 for 500 steps and generation
@@ -286,6 +287,9 @@ cells.append(md("""
 
 Capped at `max_steps` so the cell finishes in a couple of minutes. A full epoch over TinyStories
 is roughly 30 minutes at 128.7 ms per step.
+
+Watch the `elapsed` column. Step 0 appears only after about 45 seconds, and from then on every
+50 steps take under 10 seconds. Section 8 takes that first step apart.
 """))
 
 cells.append(code("""
@@ -301,7 +305,15 @@ for step, batch in enumerate(text_dl):
 print(f"done in {time.perf_counter() - start:.1f}s")
 """))
 
-cells.append(md("## 8. Why the first step is slow"))
+cells.append(md("""
+## 8. Why the first step is slow
+
+In section 7, step 0 took about 45 seconds and the following steps about 0.13 seconds each. This
+section isolates that difference by timing a single step: once cold, then five more times.
+
+It uses a second model, `m2`, instead of `model`. Timing runs real optimizer updates on one
+repeated batch, and doing that to `model` would change the text generated in section 10.
+"""))
 
 cells.append(code("""
 batch = next(iter(text_dl))
@@ -328,6 +340,24 @@ print(f"throughput : {batch.shape[0] * maxlen / steady:,.0f} tokens/s")
 """))
 
 cells.append(md("""
+The first step is slow because of tracing and XLA compilation, not because of the computation:
+the same step takes about 0.13 seconds once the compiled program exists.
+
+**The first step is slow again here, even though section 7 already compiled `train_step`.**
+Measured on this notebook (Colab v5e-1, `jax 0.12.1`, `flax 0.12.12`):
+
+| Call | Time |
+|---|---:|
+| new model and new optimizer, first call | 45.6 s |
+| same model and optimizer, second call | 0.13 s |
+| same model, **new optimizer**, first call | 46.0 s |
+| an earlier model and optimizer pair, called again afterwards | 0.13 s |
+
+So the compiled program is reused only for the same model and optimizer objects; a new instance
+of either compiles again, even with an identical architecture and batch shape. In practice:
+build the model and optimizer once, outside any loop, and keep passing the same objects.
+Why `nnx.jit` keys its cache this way was not investigated here.
+
 **`jax.block_until_ready` is not optional.** JAX dispatches asynchronously, so timing without it
 measures how fast Python queued the work, not how fast the TPU did it.
 """))
@@ -344,9 +374,11 @@ Measured on v5e-1 with this model, 2026-11-01:
 | 64 | 44.07 s | 65.1 ms | 251,626 |
 | **144** | 46.70 s | 128.7 ms | **286,381** |
 
-Nine times the batch buys 1.6x the throughput. At small batch the chip spends much of each step
-waiting between dispatched programs rather than computing, which is why `batch_size = 144` — the
-value the original tutorial picked for eight devices — is still a reasonable default on one.
+Nine times the batch buys 1.6x the throughput: the step time grows more slowly than the batch
+at the small end (16 to 32 costs 1.5x the time for 2x the tokens) and closer to proportion
+at the large end (64 to 144 costs 2.0x the time for 2.25x the tokens). Where the fixed per-step time goes was not profiled here. Since the
+largest batch is still the fastest per token, `batch_size = 144` — the value the original
+tutorial picked for eight devices — is a reasonable default on one chip too.
 
 It also fits: no out-of-memory at 144 on v5e-1.
 """))

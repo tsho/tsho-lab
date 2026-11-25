@@ -83,13 +83,20 @@ miniGPT: `maxlen=256`, `embed_dim=256`, `num_heads=8`, `ff_dim=256`, 8 blocks, G
 | 64 | 44.07 s | 65.1 ms | 251,626 |
 | **144** | 46.70 s | 128.7 ms | **286,381** |
 
-Nine times the batch buys 1.6x the throughput: at small batch the chip waits between dispatched
-programs rather than computing. No out-of-memory at 144, so `batch_size = 144` — the value the
-original picked for eight devices — stays a reasonable default on one chip.
+Nine times the batch buys 1.6x the throughput: step time grows more slowly than the batch at the
+small end and closer to proportion at the large end. Where the fixed per-step time goes was not
+profiled. No out-of-memory at 144, so `batch_size = 144` — the value the original picked for
+eight devices — stays a reasonable default on one chip.
 
 The first step costs 34 to 47 seconds regardless of batch, which is tracing plus XLA
 compilation, not work. Timing it without `jax.block_until_ready` measures how fast Python queued
 the dispatch instead.
+
+`nnx.jit` reuses the compiled program only for the same model and optimizer objects. Measured
+on Colab v5e-1 with `jax 0.12.1` and `flax 0.12.12`: a new model and optimizer take 45.6 s on the
+first call and 0.13 s on the second; the same model with a **new optimizer** takes 46.0 s again;
+an earlier pair called afterwards is still 0.13 s. Build both once and keep passing the same
+objects. Why the cache is keyed this way was not investigated.
 
 ## Note on `nnx.List`
 
