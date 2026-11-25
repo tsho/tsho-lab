@@ -49,6 +49,18 @@ cells.append(code("""
 """))
 
 cells.append(md("""
+Look at what was downloaded before building anything on it. The file is plain text: short
+stories in simple English, separated by the marker `<|endoftext|>`. The data pipeline in
+section 5 splits on that marker, so each story becomes one training example.
+"""))
+
+cells.append(code("""
+!head -n 20 TinyStories-train.txt
+!echo "---"
+!echo "stories: $(grep -c '<|endoftext|>' TinyStories-train.txt)"
+"""))
+
+cells.append(md("""
 ## 2. Pin the environment
 
 Colab preinstalls `jax 0.11.2` with `flax 0.11.2`, and **that pair cannot import `flax.nnx`** —
