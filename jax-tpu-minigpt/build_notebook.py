@@ -2,9 +2,13 @@
 """Generate minigpt_tpu.ipynb. Editing the notebook here keeps diffs readable."""
 import json, pathlib
 
-def md(src):   return {"cell_type": "markdown", "metadata": {}, "source": src.strip().split("\n")}
+# nbformat joins the "source" list with no separator, so every line except the last must keep
+# its trailing newline. Splitting on "\n" drops them and the cell collapses into one line.
+def _lines(src): return src.splitlines(keepends=True)
+
+def md(src):   return {"cell_type": "markdown", "metadata": {}, "source": _lines(src.strip())}
 def code(src): return {"cell_type": "code", "execution_count": None, "metadata": {},
-                       "outputs": [], "source": src.strip("\n").split("\n")}
+                       "outputs": [], "source": _lines(src.strip("\n"))}
 
 cells = []
 
