@@ -53,11 +53,14 @@ Flax is required, not optional.
 
 Every version is pinned. A notebook that floats on whatever the runtime happens to ship stops
 being reproducible the moment the runtime moves.
+
+`jax[tpu]==0.12.1` also replaces the TPU runtime library: it requires `libtpu 0.0.53`, while the
+Colab image this notebook was first written against shipped `0.0.50`.
 """))
 
 cells.append(code("""
 !pip install -q \\
-    "jax[tpu]==0.12.0.1" \\
+    "jax[tpu]==0.12.1" \\
     "flax==0.12.12" \\
     "optax==0.2.8" \\
     "grain==0.2.18" \\
@@ -75,9 +78,11 @@ and you get the old JAX with the new Flax — which fails with the same `mutable
 """))
 
 cells.append(code("""
+from importlib.metadata import version
+
 import jax, flax, optax
 
-EXPECTED = {"jax": "0.12.0.1", "flax": "0.12.12", "optax": "0.2.8"}
+EXPECTED = {"jax": "0.12.1", "flax": "0.12.12", "optax": "0.2.8"}
 for mod in (jax, flax, optax):
     got, want = mod.__version__, EXPECTED[mod.__name__]
     assert got == want, (
@@ -85,7 +90,13 @@ for mod in (jax, flax, optax):
         "Restart the runtime (Runtime > Restart session) and run this cell again."
     )
 
-print("jax", jax.__version__, "| flax", flax.__version__, "| optax", optax.__version__)
+assert version("libtpu").startswith("0.0.53"), (
+    f"libtpu is {version('libtpu')}, expected 0.0.53.x. "
+    "Run the install cell, then restart the runtime."
+)
+
+print("jax", jax.__version__, "| flax", flax.__version__, "| optax", optax.__version__,
+      "| libtpu", version("libtpu"))
 print(jax.devices())
 assert any(d.platform == "tpu" for d in jax.devices()), \\
     "No TPU. Runtime > Change runtime type > TPU."

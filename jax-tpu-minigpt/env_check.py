@@ -10,15 +10,18 @@ from __future__ import annotations
 
 import importlib
 import sys
+from importlib.metadata import PackageNotFoundError, version
 
 EXPECTED = {
-    "jax": "0.12.0.1",
-    "jaxlib": "0.12.0.1",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
     "flax": "0.12.12",
     "optax": "0.2.8",
     "grain": "0.2.18",
     "tiktoken": "0.14.0",
 }
+# jax[tpu]==0.12.1 requires libtpu 0.0.53.*; it has no __version__, so read the metadata.
+LIBTPU_PREFIX = "0.0.53."
 
 
 def main() -> int:
@@ -33,6 +36,15 @@ def main() -> int:
         print(f"  {name:9s} {got:<24s} {'ok' if ok else f'expected {want}'}")
         if not ok:
             bad.append(name)
+
+    try:
+        libtpu = version("libtpu")
+    except PackageNotFoundError:
+        libtpu = "(not installed)"
+    ok = libtpu.startswith(LIBTPU_PREFIX)
+    print(f"  {'libtpu':9s} {libtpu:<24s} {'ok' if ok else f'expected {LIBTPU_PREFIX}x'}")
+    if not ok:
+        bad.append("libtpu")
 
     import jax
 

@@ -37,18 +37,27 @@ Run `env_check.py` to verify a runtime independently of the notebook.
 
 ## Pinned versions
 
-| Package | Pinned | Colab default |
+| Package | Pinned | Colab default (2026-11-01) |
 |---|---|---|
-| `jax[tpu]` | 0.12.0.1 | 0.11.2 |
+| `jax[tpu]` | 0.12.1 | 0.11.2 |
+| `libtpu` | 0.0.53.x (pulled in by `jax[tpu]`) | 0.0.50 |
 | `flax` | 0.12.12 | 0.11.2 (cannot import `nnx`) |
 | `optax` | 0.2.8 | 0.2.8 |
 | `grain` | 0.2.18 | 0.2.18 |
 | `tiktoken` | 0.14.0 | not installed |
 
-`libtpu` stays at **0.0.50**, which is what both `jax 0.12.0.1` and the Colab image already use,
-so the TPU runtime is not replaced by the upgrade.
+`jax[tpu]==0.12.1` requires **`libtpu 0.0.53.*`**, so the install cell replaces the TPU runtime
+library that the Colab image ships (0.0.50 when last checked). The notebook and `env_check.py`
+both assert the `libtpu` version after the restart. The earlier pin, `jax 0.12.0.1`, kept
+`libtpu 0.0.50` and left the runtime untouched.
 
-## Measurements (Colab TPU v5e-1, 2026-11-01)
+**Status: the 0.12.1 pin has not yet been run on Colab.** The dependency metadata allows the
+combination (`flax 0.12.12` requires `jax>=0.11.1`), but whether Colab's TPU runtime works after
+`libtpu` is replaced is not verified.
+
+## Measurements (Colab TPU v5e-1, 2026-11-01, `jax 0.12.0.1`)
+
+These were taken with the previous pin and have not been re-measured on `jax 0.12.1`.
 
 miniGPT: `maxlen=256`, `embed_dim=256`, `num_heads=8`, `ff_dim=256`, 8 blocks, GPT-2 vocab.
 
