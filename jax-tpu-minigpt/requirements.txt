@@ -1,0 +1,8 @@
+# Pinned stack for minigpt_tpu.py and minigpt_tpu.ipynb.
+# jax[tpu] pulls in libtpu 0.0.53.* from PyPI.
+jax[tpu]==0.12.1
+flax==0.12.12
+optax==0.2.8
+grain==0.2.18
+tiktoken==0.14.0
+pandas

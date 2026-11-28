@@ -1,0 +1,43 @@
+[project]
+name = "jax-tpu-minigpt"
+version = "0.1.0"
+description = "Train a miniGPT language model with JAX and Flax NNX on a single TPU chip."
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "jax[tpu]==0.12.1",
+    "flax==0.12.12",
+    "optax==0.2.8",
+    "grain==0.2.18",
+    "tiktoken==0.14.0",
+    "pandas",
+]
+
+[dependency-groups]
+dev = ["ruff==0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 80
+indent-width = 4
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "D", "UP", "B"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true
+
+[tool.ruff.lint.per-file-ignores]
+# The generator holds the notebook's Markdown and code cells as long string
+# literals; wrapping them would change the notebook text.
+"build_notebook.py" = ["E501"]
