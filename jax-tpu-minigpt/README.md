@@ -123,13 +123,59 @@ It was run end to end inside a Colab TPU v5e-1 runtime on 2026-11-25 and printed
 and sample as the notebook. Installing `requirements.txt` into a fresh environment and running
 the script as a standalone process on a TPU VM were not tried.
 
+**The script and the notebook code cells were restyled after that run** (docstrings, import
+order, line wrapping; see [Code style](#code-style)) and have **not** been re-run on a TPU since.
+An AST comparison against the run version shows no change beyond docstrings, import order and
+`open(path, "r")` becoming `open(path)`.
+
+## Running with uv
+
+`pyproject.toml` declares the same pins as `requirements.txt`, and `uv.lock` locks them. On a
+Linux x86_64 TPU host:
+
+```bash
+uv sync
+uv run python minigpt_tpu.py
+```
+
+Note: `libtpu` ships Linux x86_64 wheels only, so `uv sync` (and a plain `uv run`, which syncs
+first) fails on macOS and other platforms. The lock itself is universal. When this was locked,
+`jax[tpu]==0.12.1` resolved to `libtpu 0.0.53.2`; the Colab run above used `0.0.53.1`. Running
+the script through uv on a TPU host was not tried.
+
+`requirements.txt` stays for the pip path (Colab, plain `pip`); keep its pins equal to
+`pyproject.toml`.
+
+## Code style
+
+The Python code follows the
+[Google Python Style Guide](https://google.github.io/styleguide/pyguide.html), enforced by
+[ruff](https://docs.astral.sh/ruff/) with the settings in `pyproject.toml` (80 columns, Google
+docstrings, one import per line). The linter lives in the `dev` dependency group, so it can be
+run without the TPU stack, on any platform:
+
+```bash
+uv run --only-group dev ruff check .
+uv run --only-group dev ruff format --check .
+```
+
+On a Linux x86_64 host, where the full environment installs, `uv run ruff check .` and
+`uv run ruff format --check .` work as well.
+
+`minigpt_tpu.py` and `minigpt_tpu.ipynb` are generated: edit `build_notebook.py`, then run
+`python3 build_notebook.py`, which writes both files next to itself. Two rules are relaxed per
+file: `E501` in `build_notebook.py`, whose Markdown cells are long string literals, and `E402`
+in `minigpt_tpu.py`, which imports section by section to mirror the notebook.
+
 ## Files
 
 | File | Purpose |
 |---|---|
 | `minigpt_tpu.ipynb` | the notebook, for Colab |
 | `minigpt_tpu.py` | the same steps as a plain Python script |
-| `requirements.txt` | the pinned stack for the script |
+| `requirements.txt` | the pinned stack for the script, for pip |
+| `pyproject.toml` | the same pins for uv, plus the ruff configuration |
+| `uv.lock` | the uv lock file |
 | `build_notebook.py` | generates the notebook and the script from one source, so they cannot drift |
 | `env_check.py` | verifies the pinned stack on a runtime |
 
