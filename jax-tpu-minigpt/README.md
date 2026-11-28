@@ -55,6 +55,11 @@ both assert the `libtpu` version after the restart. The earlier pin, `jax 0.12.0
 reports `jax 0.12.1`, `flax 0.12.12`, `optax 0.2.8`, `libtpu 0.0.53.1` and one TPU device, and
 every cell runs to the end. v6e-1 was not tried.
 
+The notebook's code cells were restyled after that run (docstrings, import order, line wrapping;
+see [Code style](#code-style)) and the notebook has not been re-run on Colab since. An AST
+comparison shows no change beyond docstrings, import order and `open(path, "r")` becoming
+`open(path)`.
+
 ## Learning rate
 
 The notebook trains with `optax.adam(3e-4)`. With `1e-3` and no warmup this model does not
@@ -110,23 +115,67 @@ Use `nnx.List([...])`.
 
 ## Script form
 
-`minigpt_tpu.py` runs the same steps as the notebook, top to bottom, without the notebook shell
-lines: it downloads TinyStories if the file is missing, prints the first lines and the story
-count, checks the pinned versions, trains, times a step and generates a sample.
+`minigpt_tpu.py` is a standalone training program, written by hand and separate from the
+notebook. It does the notebook's job without the parts that only teach. In order, it:
+
+1. checks the pinned versions (`jax 0.12.1`, `flax 0.12.12`, `optax 0.2.8`, `libtpu 0.0.53.x`)
+   and that a TPU device is visible, and exits with an error otherwise
+2. downloads TinyStories if the data file is missing
+3. builds the tokenizer, the data loader, the model and the optimizer, and prints the parameter
+   count
+4. trains, printing `step`, `loss` and `elapsed` every 50 steps in the same format as the
+   notebook
+5. prints a timing summary taken from the training loop: the first step (tracing plus XLA
+   compilation) and the median of the later steps, with tokens/s
+6. generates a sample from the prompt
 
 ```bash
 pip install -r requirements.txt
-python minigpt_tpu.py
+python minigpt_tpu.py                      # 500 steps, batch 144, lr 3e-4
+python minigpt_tpu.py --max-steps 20       # quick check
+python minigpt_tpu.py --help
 ```
 
-It was run end to end inside a Colab TPU v5e-1 runtime on 2026-11-25 and printed the same losses
-and sample as the notebook. Installing `requirements.txt` into a fresh environment and running
-the script as a standalone process on a TPU VM were not tried.
+| Flag | Default |
+|---|---|
+| `--data-file` | `TinyStories-train.txt` (downloaded if missing) |
+| `--max-steps` | 500 |
+| `--batch-size` | 144 |
+| `--learning-rate` | 3e-4 |
+| `--prompt` | `Once upon a time` |
+| `--max-new-tokens` | 48 |
+| `--seed` | 0 (model initialisation and sampling) |
 
-**The script and the notebook code cells were restyled after that run** (docstrings, import
-order, line wrapping; see [Code style](#code-style)) and have **not** been re-run on a TPU since.
-An AST comparison against the run version shows no change beyond docstrings, import order and
-`open(path, "r")` becoming `open(path)`.
+The model size is fixed by constants at the top of the file. The model, loss, train step, data
+pipeline and sampling are the same as the notebook's, with the same seeds. The script times each
+step with `jax.block_until_ready`. The notebook's training loop does not, so its `elapsed`
+values are not directly comparable with the script's. The script does not print the first lines
+of the data, count the stories or repeat the notebook's first-call versus later-call experiment.
+
+**Verified on a Cloud TPU VM, 2026-11-29** (`v5litepod-1`, runtime image `v2-alpha-tpuv5-lite`,
+Python 3.13.18 from uv, `libtpu 0.0.53.2`), with `uv sync` and `uv run python minigpt_tpu.py`:
+
+| Quantity | Value |
+|---|---|
+| Parameters | 29,013,585 |
+| Loss at step 0 / 50 / 400 / 450 | 11.5752 / 4.5609 / 2.5837 / 3.3406 |
+| First step (tracing + XLA compilation) | 29.80 s |
+| Steady step (median of 499) | 124.8 ms |
+| Throughput | 295,398 tokens/s |
+| 500 steps, as logged by the training loop | 150.5 s |
+| Whole run including the 1.8 GB download | 3 min 33 s |
+
+The losses and the generated sample are the same as in the Colab run of the notebook. A second
+run with `--max-steps 20 --prompt "One day" --max-new-tokens 24` also completed (124.4 ms per
+steady step); 20 steps are too few to produce readable text.
+
+Note: the 500 steps take 150.5 s, but the first step plus 499 steady steps account for only
+about 92 s. The remaining time, roughly 115 ms per step, is spent outside the timed span, which
+in this loop is fetching the next batch. Because the script waits for every step, that work no
+longer overlaps the device step. What the data loader spends that time on was not profiled.
+
+Installing `requirements.txt` with pip into a fresh environment on a TPU VM was not tried; the
+VM run used uv.
 
 ## Running with uv
 
@@ -140,8 +189,11 @@ uv run python minigpt_tpu.py
 
 Note: `libtpu` ships Linux x86_64 wheels only, so `uv sync` (and a plain `uv run`, which syncs
 first) fails on macOS and other platforms. The lock itself is universal. When this was locked,
-`jax[tpu]==0.12.1` resolved to `libtpu 0.0.53.2`; the Colab run above used `0.0.53.1`. Running
-the script through uv on a TPU host was not tried.
+`jax[tpu]==0.12.1` resolved to `libtpu 0.0.53.2`; the Colab run above used `0.0.53.1`.
+
+`requires-python` is `>=3.12,<3.15` and `.python-version` selects 3.13, the version Colab runs.
+Without the upper bound uv picked Python 3.15 on the TPU VM, and `grain 0.2.18` has no wheel for
+it (it ships `cp312` to `cp314`).
 
 `requirements.txt` stays for the pip path (Colab, plain `pip`); keep its pins equal to
 `pyproject.toml`.
@@ -162,21 +214,22 @@ uv run --only-group dev ruff format --check .
 On a Linux x86_64 host, where the full environment installs, `uv run ruff check .` and
 `uv run ruff format --check .` work as well.
 
-`minigpt_tpu.py` and `minigpt_tpu.ipynb` are generated: edit `build_notebook.py`, then run
-`python3 build_notebook.py`, which writes both files next to itself. Two rules are relaxed per
-file: `E501` in `build_notebook.py`, whose Markdown cells are long string literals, and `E402`
-in `minigpt_tpu.py`, which imports section by section to mirror the notebook.
+`minigpt_tpu.ipynb` is generated: edit `build_notebook.py`, then run
+`python3 build_notebook.py`, which writes the notebook next to itself. `minigpt_tpu.py` is not
+generated; edit it directly. One rule is relaxed for one file: `E501` in `build_notebook.py`,
+whose Markdown cells are long string literals.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `minigpt_tpu.ipynb` | the notebook, for Colab |
-| `minigpt_tpu.py` | the same steps as a plain Python script |
+| `minigpt_tpu.py` | standalone training program with command-line flags |
 | `requirements.txt` | the pinned stack for the script, for pip |
 | `pyproject.toml` | the same pins for uv, plus the ruff configuration |
 | `uv.lock` | the uv lock file |
-| `build_notebook.py` | generates the notebook and the script from one source, so they cannot drift |
+| `.python-version` | the Python version uv uses (3.13) |
+| `build_notebook.py` | generates the notebook from plain-string cells |
 | `env_check.py` | verifies the pinned stack on a runtime |
 
 License: Apache-2.0

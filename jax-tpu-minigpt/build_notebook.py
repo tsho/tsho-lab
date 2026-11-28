@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""Generate minigpt_tpu.ipynb and minigpt_tpu.py from one source.
+"""Generate minigpt_tpu.ipynb.
 
-Editing here keeps diffs readable and keeps the notebook and the script identical in what they
-run. Cells that use notebook shell lines (`!wget`, `!pip`, `!head`) carry a plain-Python
-equivalent for the script through the `py=` argument; `py=""` leaves the cell out of the script.
-
-Both files are written next to this script, whatever the current directory is.
+Editing here keeps diffs readable: the cells are plain strings rather than
+escaped JSON. The notebook is written next to this script, whatever the
+current directory is. minigpt_tpu.py is a separate, hand-written program and
+is not generated from here.
 """
 
 import json
 import pathlib
 
 OUT_DIR = pathlib.Path(__file__).resolve().parent
-
-script = []  # (kind, text) pieces of minigpt_tpu.py, in notebook order
 
 
 def _lines(src):
@@ -23,7 +20,7 @@ def _lines(src):
 
 
 def md(src):
-    """Return a Markdown cell; a `## ` heading also becomes a script banner.
+    """Return a Markdown cell.
 
     Args:
         src: The Markdown source of the cell.
@@ -31,35 +28,28 @@ def md(src):
     Returns:
         The cell as an nbformat dict.
     """
-    src = src.strip()
-    head = src.split("\n")[0]
-    if head.startswith("## "):
-        script.append(("heading", head[3:]))
-    return {"cell_type": "markdown", "metadata": {}, "source": _lines(src)}
+    return {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": _lines(src.strip()),
+    }
 
 
-def code(src, py=None):
-    """Return a code cell and record its script counterpart.
+def code(src):
+    """Return a code cell.
 
     Args:
-        src: The cell source as it appears in the notebook.
-        py: The source to put in the script instead of `src`, for cells that
-            use notebook shell lines. `None` reuses `src`; `""` leaves the
-            cell out of the script.
+        src: The cell source.
 
     Returns:
         The cell as an nbformat dict.
     """
-    src = src.strip("\n")
-    body = src if py is None else py.strip("\n")
-    if body:
-        script.append(("code", body))
     return {
         "cell_type": "code",
         "execution_count": None,
         "metadata": {},
         "outputs": [],
-        "source": _lines(src),
+        "source": _lines(src.strip("\n")),
     }
 
 
@@ -99,20 +89,6 @@ until it finishes.
   -O TinyStories-train.txt
 !ls -lh TinyStories-train.txt
 """,
-        py="""
-import os
-import urllib.request
-
-DATA_FILE = "TinyStories-train.txt"
-DATA_URL = (
-    "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/"
-    "TinyStories-train.txt?download=true"
-)
-if not os.path.exists(DATA_FILE):
-    print(f"downloading {DATA_FILE} (1.8 GB) ...")
-    urllib.request.urlretrieve(DATA_URL, DATA_FILE)
-print(f"{DATA_FILE}: {os.path.getsize(DATA_FILE) / 2**30:.2f} GiB")
-""",
     ),
     md("""
 Look at what was downloaded before building anything on it. The file is plain text: short
@@ -124,14 +100,6 @@ section 5 splits on that marker, so each story becomes one training example.
 !head -n 20 TinyStories-train.txt
 !echo "---"
 !echo "stories: $(grep -c '<|endoftext|>' TinyStories-train.txt)"
-""",
-        py="""
-with open(DATA_FILE) as f:
-    for _ in range(20):
-        print(f.readline(), end="")
-print("---")
-with open(DATA_FILE) as f:
-    print("stories:", sum(line.count("<|endoftext|>") for line in f))
 """,
     ),
     md("""
@@ -156,7 +124,6 @@ Colab image this notebook was first written against shipped `0.0.50`.
     "grain==0.2.18" \\
     "tiktoken==0.14.0"
 """,
-        py="",
     ),
     md("""
 ### Restart the runtime now
@@ -203,39 +170,6 @@ print(jax.devices())
 assert any(d.platform == "tpu" for d in jax.devices()), (
     "No TPU. Runtime > Change runtime type > TPU."
 )
-""",
-        py="""
-from importlib.metadata import version
-
-import flax
-import jax
-import optax
-
-EXPECTED = {"jax": "0.12.1", "flax": "0.12.12", "optax": "0.2.8"}
-for mod in (jax, flax, optax):
-    got, want = mod.__version__, EXPECTED[mod.__name__]
-    assert got == want, (
-        f"{mod.__name__} is {got}, expected {want}. "
-        "Install requirements.txt in a fresh environment."
-    )
-
-assert version("libtpu").startswith("0.0.53"), (
-    f"libtpu is {version('libtpu')}, expected 0.0.53.x. "
-    "Install requirements.txt."
-)
-
-print(
-    "jax",
-    jax.__version__,
-    "| flax",
-    flax.__version__,
-    "| optax",
-    optax.__version__,
-    "| libtpu",
-    version("libtpu"),
-)
-print(jax.devices())
-assert any(d.platform == "tpu" for d in jax.devices()), "No TPU device found."
 """,
     ),
     md("""
@@ -709,35 +643,3 @@ nb = {
     json.dumps(nb, indent=1, ensure_ascii=False) + "\n"
 )
 print(f"wrote minigpt_tpu.ipynb ({len(cells)} cells)")
-
-HEADER = '''#!/usr/bin/env python3
-"""Train a miniGPT language model with JAX and Flax NNX on a single TPU chip.
-
-Script form of minigpt_tpu.ipynb, generated by build_notebook.py; edit that
-file, not this one. The explanations live in the notebook. This file runs the
-same steps top to bottom.
-
-Install the pinned stack first (see requirements.txt), in a fresh environment:
-
-    pip install -r requirements.txt
-
-Then:
-
-    python minigpt_tpu.py
-
-Or, with uv on a Linux x86_64 TPU host:
-
-    uv run python minigpt_tpu.py
-"""
-'''
-parts = [HEADER]
-for kind, text in script:
-    if kind == "heading":
-        parts.append(f"\n# {'-' * 76}\n# {text}\n# {'-' * 76}\n")
-    else:
-        # A top-level def or class needs two blank lines before it, banner or
-        # not, to match `ruff format`.
-        sep = "\n\n" if text.startswith(("def ", "class ", "@")) else "\n"
-        parts.append(sep + text + "\n")
-(OUT_DIR / "minigpt_tpu.py").write_text("".join(parts))
-print("wrote minigpt_tpu.py")

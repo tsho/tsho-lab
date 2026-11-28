@@ -2,7 +2,7 @@
 name = "jax-tpu-minigpt"
 version = "0.1.0"
 description = "Train a miniGPT language model with JAX and Flax NNX on a single TPU chip."
-requires-python = ">=3.12"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "jax[tpu]==0.12.1",
     "flax==0.12.12",
@@ -41,8 +41,3 @@ force-sort-within-sections = true
 # The generator holds the notebook's Markdown and code cells as long string
 # literals; wrapping them would change the notebook text.
 "build_notebook.py" = ["E501"]
-# minigpt_tpu.py mirrors the notebook cell by cell, and each section imports
-# what it first needs, as the notebook must (its imports have to run after the
-# install cell and the runtime restart). Hoisting them would break that 1:1
-# mapping, so imports below the top of the file are allowed here only.
-"minigpt_tpu.py" = ["E402"]
