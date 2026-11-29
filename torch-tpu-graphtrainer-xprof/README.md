@@ -63,21 +63,27 @@ Llama 3 1B, v6e-4, 2048 tokens per device, tokens/s/chip:
 | C2 | C + `compile_grad_norm=True` | 11,647 | 1.85x | - | - |
 | D2 | D + `compile_grad_norm=True` | 11,574 | 1.84x | - | - |
 
-("-" = not profiled.)
+("-" = not profiled. Device idle = time in the step with no TensorCore
+program running; see `docs/findings.md` section 3 for the exact definition.)
 
 - On this TorchTitan commit the optimizer in the graph adds 1.6% (C to E), not
   the 24% measured on `89ef29b`. Re-running `89ef29b` here reproduces a step of
-  about 20%, at throughputs about 6-10% below the published ones (unexplained).
-- Programs per step fall from 110 to 6, but device idle time between programs
-  does not fall (8.8 to 11.7 ms). The per-block to graph-trainer gain
-  corresponds to shorter device execution time. Host-side dispatch cost is
-  not the same quantity as device idle and was not separated; see
-  `docs/findings.md` section 3.
+  about 20%, at throughputs about 6-10% below the published ones (-8.1%,
+  -6.5%, -9.9%; unexplained). The re-run was on a different VM from the
+  current-commit runs.
+- Profiles exist for the current commit only. On it, programs per step fall
+  from 110 to 6, but device idle does not fall (8.8 to 11.7 ms). The shorter
+  step corresponds to shorter device program execution time (189.0 ms for B,
+  165-169 ms for C/D/E); causation was not shown. Host time in dispatch calls
+  fell from 9.1 to 1.7 ms (B to E) while idle did not fall; how much host
+  dispatch contributes to step time was not separated. `89ef29b` was re-timed
+  but not profiled, so why its optimizer step is worth about 20% remains
+  unverified. See `docs/findings.md` section 3.
 - The memory figure TorchTitan logs equals the stack-reserved part of the
   XProf memory profile, not HBM in use. By `tpu-info`, E uses 21.87 GiB and B
   11.09 GiB (1.97x); by XProf peak, 21.87 and 15.01 GiB (1.46x).
-- At 8192 tokens per device, C and E are within 0.1%; graph trainer over
-  per-block grows to 21%.
+- At 8192 tokens per device, the additional gain from the optimizer in the
+  graph shrinks to 0.1% (C to E); graph trainer over per-block grows to 21%.
 - On Llama 3 8B (v6e-8) the graph trainer does not fit with the default memory
   policy; the one configuration that ran (`in_graph` + `full_and_offload`)
   is 3.7% slower than per-block compile.
@@ -136,6 +142,8 @@ python analyze_profiles.py --raw ~/p6/prof --configs B_perblock --ranks 8 \
   --out profile_summary_8b.json
 # XProf overview and memory profile (pip install xprof); extends the JSON above
 python analyze_xplane.py --raw ~/prof --out profile_summary.json
+python analyze_xplane.py --raw ~/day2/prof_big --configs B_perblock C_gt_eager \
+  E_gt_ingraph --out profile_summary_big.json
 python analyze_xplane.py --raw ~/p6/prof --configs B_perblock --ranks 8 \
   --out profile_summary_8b.json
 
@@ -203,6 +211,13 @@ JSON is in `results/`.
 - The 1B runs used two separate v6e-4 VMs (different host names in the
   traces): the timed configurations and the 2048-token profiles on one, the
   HBM, memory-policy, 8192-token and old-commit runs on the other.
+  Comparisons across the two groups, including old commit against current
+  commit, include a VM difference.
+- Graph-trainer configurations set `xla_enable_hlo_sharding_v3=False`
+  (`scripts/bench_cfg.py`); eager, per-block and the old-commit runs do not.
+  Its effect on throughput was not isolated.
+- Profiles were taken on the current commit only; `89ef29b` was re-timed,
+  not profiled.
 - `tpu-info` was sampled every two seconds and can miss short peaks; it was
   not sampled during the first timed runs (C and D have no `tpu-info` figure).
 - Configuration E does not take the same gradient-clipping path as C and D

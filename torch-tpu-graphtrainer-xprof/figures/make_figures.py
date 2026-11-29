@@ -153,17 +153,24 @@ KIND_ORDER = [  # (kind(s) in profile_summary.json, legend label, color)
 
 
 def fig_breakdown():
+    """Stacked per-kind device time. Each segment is the median across ranks of
+    the per-rank median over the profiled steps; per kind it is the union of
+    that kind's program intervals clipped to the step window. The kinds never
+    overlap in these traces (program_kinds_overlap_ms = 0), so within one rank
+    and step they add up to device_busy_programs. Medians of the parts need not
+    add up to the median step, which is drawn separately as a tick."""
     cfgs = load("profile_summary.json")["configs"]
     order = [("B_perblock", "B per-block"), ("C_gt_eager", "C graph"),
              ("D_gt_separate", "D graph + separate"), ("E_gt_ingraph", "E graph + in_graph")]
-    fig, ax = plt.subplots(figsize=(7.6, 4.4))
+    fig, ax = plt.subplots(figsize=(7.6, 4.6))
     used = set()
     for i, (key, label) in enumerate(order):
         c = cfgs[key]
-        pk = c["program_kinds_rank0"]
+        pk = c["program_kinds"]
+        m = c["metrics"]
         left = 0.0
         for kinds, lname, color in KIND_ORDER:
-            ms = sum(pk[k]["ms_per_step"] for k in kinds if k in pk)
+            ms = sum(pk[k]["ms_per_step"]["median"] for k in kinds if k in pk)
             if ms <= 0:
                 continue
             ax.barh(i, ms, left=left, height=0.62, color=color, edgecolor=SURFACE, linewidth=1.5)
@@ -172,13 +179,16 @@ def fig_breakdown():
                         fontsize=10, color="white", fontweight="bold")
             used.add(lname)
             left += ms
-        idle = statistics.median(s["device_idle_between_programs_ms"] for s in c["per_step_rank0"])
+        idle = m["device_idle_between_programs_ms"]["median"]
         ax.barh(i, idle, left=left, height=0.62, color=IDLE, edgecolor=SURFACE, linewidth=1.5)
-        ax.text(left + idle + 2, i, f"{left + idle:.0f} ms", va="center", fontsize=10.5, color=INK)
+        wall = m["wall_ms"]["median"]
+        ax.plot([wall, wall], [i - 0.4, i + 0.4], color=INK, linewidth=2)
+        ax.text(max(wall, left + idle) + 2, i, f"step {wall:.1f} ms", va="center",
+                fontsize=10.5, color=INK)
     ax.set_yticks(range(len(order)), [o[1] for o in order])
     ax.invert_yaxis()
-    ax.set_xlim(0, 235)
-    ax.set_xlabel("device time per step, rank 0 (ms)")
+    ax.set_xlim(0, 250)
+    ax.set_xlabel("device time per step (ms), median across ranks")
     xgrid(ax)
     handles, labels = [], []
     for _, lname, color in KIND_ORDER:
@@ -186,12 +196,15 @@ def fig_breakdown():
             handles.append(plt.Rectangle((0, 0), 1, 1, color=color))
             labels.append(lname)
     handles.append(plt.Rectangle((0, 0), 1, 1, color=IDLE))
-    labels.append("device idle between programs")
+    labels.append("idle: no TensorCore program running")
+    handles.append(plt.Line2D([0], [0], color=INK, linewidth=2))
+    labels.append("profiled step time (median)")
     ax.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.42, -0.17), ncol=2,
               fontsize=10, handlelength=1.0)
     ax.set_title("Per-step device time by program kind\n"
-                 "Llama 3 1B, v6e-4, 2048 tokens/device; rank 0, median of profiled steps",
-                 loc="left")
+                 "Llama 3 1B, v6e-4, 2048 tokens/device; medians across ranks;\n"
+                 "parts need not add up exactly to the step (tick)",
+                 loc="left", fontsize=12.5)
     save(fig, "step_time_breakdown.png")
 
 
