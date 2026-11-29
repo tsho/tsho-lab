@@ -8,7 +8,8 @@ never written to. Adds an "xplane" section to results/profile_summary.json
 
 Extracted per config/rank:
   * overview_page: device duty cycle / idle % over the whole profiled window
-    (not per step: the tool reports "No step time measured" for this trace)
+    (not per step: the tool reports "No step time measured" for this trace),
+    plus the idle time in ms behind that percentage
   * memory_profile: HBM capacity, peak bytes in use, heap vs stack-reserved
 """
 from __future__ import annotations
@@ -53,6 +54,8 @@ def one(xplane: Path) -> dict:
     return {
         "device_duty_cycle_pct": pct(props.get("device_duty_cycle_percent")),
         "device_idle_time_pct": pct(props.get("device_idle_time_percent")),
+        "device_idle_time_ms": float(props["idle_time_high_confidence_ps"]) / 1e9
+        if props.get("idle_time_high_confidence_ps") else None,
         "mxu_utilization_pct_reported": pct(props.get("mxu_utilization_percent")),
         "hbm_capacity_gib": int(summ["memoryCapacity"]) / GIB,
         "hbm_peak_in_use_gib": int(peak["peakBytesInUse"]) / GIB,
@@ -75,6 +78,7 @@ def main() -> int:
     summary = json.loads(OUT.read_text())
     xp = {"notes": {
         "scope": "whole profiled window (all ~5 steps plus window edges), not per step",
+        "device_idle_time": "XProf overview_page device_idle_time_percent and idle_time_high_confidence_ps. XProf's own definition over its own interval (that interval was not reproduced from the Chrome trace; the ms value exceeds the sum of the per-step idle over the profiled steps); not the same quantity as device_idle_between_programs in the per-step section, which is per step and counts only time outside TensorCore 'XLA Modules' events",
         "mxu_utilization_pct_reported": "reported as 0.0 for every file; hardware perf counters were evidently not captured, so treat as not obtainable",
         "hbm_peak_in_use": "heap allocated + stack reserved (program scratch) at the peak, per XProf memory_profile",
     }, "configs": {}}

@@ -2,16 +2,22 @@
   "notes": {
     "source": "torch.profiler Chrome-trace JSON, iteration_20, ranks 0-7, under results/raw_p6/p6/prof",
     "tokens_per_step_per_chip": 2048,
-    "step_window": "host-side ProfilerStep#N user_annotation; device intervals clipped to it",
-    "aggregation": "per-rank median over the profiled steps, then median/min/max across ranks",
-    "device_busy_programs": "union of 'XLA Modules' events (one per device program execution)",
+    "step_window": "host-side ProfilerStep#N user_annotation; device and host events are selected by overlap with it (ts < end and ts + dur > start) and clipped to it",
+    "aggregation": "every metric, including program_kinds and program_names: per-rank median over the profiled steps, then median/min/max across ranks. Medians of the parts need not add up to the median of the whole",
+    "device_busy_programs": "union of TensorCore 'XLA Modules' events (one per device program execution)",
+    "device_idle_between_programs": "step window minus device_busy_programs: no TensorCore 'XLA Modules' event running. Not whole-chip idle: SparseCore and async-op activity during that time is reported in idle_with_sparsecore_busy / idle_with_async_xla_op",
+    "program_kinds": "per kind: n = programs overlapping the step window, ms = length of the union of that kind's intervals clipped to the window",
+    "program_kinds_overlap": "sum over kinds of the per-kind unions minus the union of all programs (same step, same rank); 0 means the kinds do not overlap and add up to device_busy_programs",
     "device_busy_ops": "union of synchronous 'XLA Ops' events (TensorCore)",
     "in_program_no_sync_op": "time inside a program with no synchronous op running (waiting on async copies/collectives/DMA)",
     "barrier_wait": "'barrier-cores' TraceMe on the device; cross-chip barrier, i.e. waiting for other ranks; it lies inside program time",
     "collective_sync": "union of XLA Ops with hlo_category all-gather / reduce-scatter / all-reduce-scatter fusion / all-reduce; these run on the TensorCore lane and do not overlap other sync ops",
     "collective_permute_async": "collective-permute start..done spans on 'Async XLA Ops'; they overlap sync ops (overlap reported separately)",
     "host_blocked_in_item": "aten::_local_scalar_dense on the main thread (.item(), blocking device->host sync)",
-    "host_dispatch_semaphore_wait": "'Acquire semaphore' inside PJRT execute: dispatch blocked because the in-flight program queue is full (host ahead of device)",
+    "host_dispatch_execute": "union of PJRT_LoadedExecutable_Execute (any host thread)",
+    "acquire_semaphore_queued_executions_count": "the 'Acquire semaphore' events carry args.queued_executions_count; max = highest value seen (all ranks, all profiled steps), wait_share_at_max = share of the total semaphore wait time in events with that value",
+    "host_dispatch_semaphore_wait": "union of 'Acquire semaphore' events. In these traces each one is nested in PJRT_LoadedExecutable_Execute on the same thread (see acquire_semaphore_nested_in_execute); what is awaited is not recorded in the trace",
+    "host_dispatch_excl_semaphore": "host_dispatch_execute minus its intersection with host_dispatch_semaphore_wait",
     "idle_by_next_program_kind": "device idle gap attributed to the kind of program that ends it; 'window_end' = tail of the step window",
     "idle_with_no_host_main_cpu_op": "device idle time during which the host main thread has no recorded cpu_op (Python-level work is not traced: with_stack/python tracing off)",
     "unprofiled_step_ms_from_tps": "2048 tokens/step/chip / tps_per_chip from results/p6_summary.json; results/summary.json step_ms is rounded to 10 ms because time_end_to_end is logged with 0.01 s resolution",
@@ -28,6 +34,14 @@
         "ProfilerStep#19"
       ],
       "counter_events_in_json": 0,
+      "acquire_semaphore_nested_in_execute": {
+        "nested": 3744,
+        "total": 3744
+      },
+      "acquire_semaphore_queued_executions_count": {
+        "max": 33,
+        "wait_share_at_max": 0.9999
+      },
       "unprofiled_step_ms_from_tps": 807.3,
       "profiled_run_log_tps_steps_11_30_median": 2526.0,
       "metrics": {
@@ -106,6 +120,26 @@
           "min": 35.873,
           "max": 36.321
         },
+        "idle_with_sparsecore_busy_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "idle_with_async_xla_op_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "program_kinds_sum_ms": {
+          "median": 802.93,
+          "min": 801.947,
+          "max": 803.108
+        },
+        "program_kinds_overlap_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
         "host_main_busy_ms": {
           "median": 25.912,
           "min": 25.152,
@@ -117,19 +151,19 @@
           "max": 0.005
         },
         "host_dispatch_execute_ms": {
-          "median": 373.13,
-          "min": 361.6,
-          "max": 373.918
+          "median": 375.274,
+          "min": 365.64,
+          "max": 376.611
         },
         "host_dispatch_semaphore_wait_ms": {
-          "median": 361.282,
-          "min": 350.013,
-          "max": 363.254
+          "median": 363.26,
+          "min": 354.018,
+          "max": 366.019
         },
         "host_dispatch_excl_semaphore_ms": {
-          "median": 11.841,
-          "min": 10.549,
-          "max": 13.048
+          "median": 11.865,
+          "min": 10.592,
+          "max": 13.056
         },
         "idle_with_host_main_in_cpu_op_ms": {
           "median": 0.03,
@@ -201,92 +235,260 @@
           "max": 0.0
         }
       },
-      "program_kinds_rank0": {
+      "program_kinds": {
+        "per_block_compiled": {
+          "n_per_step": {
+            "median": 65.0,
+            "min": 64,
+            "max": 65
+          },
+          "ms_per_step": {
+            "median": 675.743,
+            "min": 674.766,
+            "max": 675.917
+          }
+        },
         "collective_program": {
-          "n_per_step": 9,
-          "ms_per_step": 60.343
-        },
-        "grad_norm_clip": {
-          "n_per_step": 1,
-          "ms_per_step": 5.452
-        },
-        "optimizer": {
-          "n_per_step": 1,
-          "ms_per_step": 23.957
+          "n_per_step": {
+            "median": 9.0,
+            "min": 9,
+            "max": 9
+          },
+          "ms_per_step": {
+            "median": 60.624,
+            "min": 60.093,
+            "max": 61.438
+          }
         },
         "other_eager_op": {
-          "n_per_step": 18,
-          "ms_per_step": 36.992
+          "n_per_step": {
+            "median": 18.0,
+            "min": 18,
+            "max": 18
+          },
+          "ms_per_step": {
+            "median": 36.801,
+            "min": 36.572,
+            "max": 37.194
+          }
         },
-        "per_block_compiled": {
-          "n_per_step": 65,
-          "ms_per_step": 680.602
+        "optimizer": {
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 23.968,
+            "min": 23.461,
+            "max": 24.334
+          }
+        },
+        "grad_norm_clip": {
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 5.453,
+            "min": 5.433,
+            "max": 5.465
+          }
         }
       },
-      "program_names_rank0": {
+      "program_names": {
         "tt_jit_export_L589C0_fx_to_mlir_traverse_and_compile_compile_mlir_as_strided": {
-          "n_per_step": 65,
-          "ms_per_step": 680.602
+          "n_per_step": {
+            "median": 65.0,
+            "min": 64,
+            "max": 65
+          },
+          "ms_per_step": {
+            "median": 675.743,
+            "min": 674.766,
+            "max": 675.917
+          }
         },
         "tt_jit_distributed.reduce_scatter_tensor_coalesced_distributed.reduce_scatter_tensor": {
-          "n_per_step": 3,
-          "ms_per_step": 46.965
+          "n_per_step": {
+            "median": 3.0,
+            "min": 3,
+            "max": 3
+          },
+          "ms_per_step": {
+            "median": 46.864,
+            "min": 46.622,
+            "max": 46.965
+          }
         },
         "tt_jit_call_custom_kernel_custom_kernel": {
-          "n_per_step": 2,
-          "ms_per_step": 24.466
+          "n_per_step": {
+            "median": 2.0,
+            "min": 2,
+            "max": 2
+          },
+          "ms_per_step": {
+            "median": 24.517,
+            "min": 24.245,
+            "max": 25.05
+          }
         },
         "tt_jit_fused_adamw_": {
-          "n_per_step": 1,
-          "ms_per_step": 23.957
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 23.968,
+            "min": 23.461,
+            "max": 24.334
+          }
         },
         "tt_jit_distributed.all_gather_into_tensor_distributed.all_gather_into_tensor": {
-          "n_per_step": 3,
-          "ms_per_step": 12.977
+          "n_per_step": {
+            "median": 3.0,
+            "min": 3,
+            "max": 3
+          },
+          "ms_per_step": {
+            "median": 13.024,
+            "min": 12.871,
+            "max": 13.304
+          }
         },
         "tt_jit_foreach_mul_": {
-          "n_per_step": 1,
-          "ms_per_step": 5.452
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 5.453,
+            "min": 5.433,
+            "max": 5.465
+          }
         },
         "tt_jit_copy__as_strided": {
-          "n_per_step": 1,
-          "ms_per_step": 5.084
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 4.939,
+            "min": 4.495,
+            "max": 5.084
+          }
         },
         "tt_jit_to_copy_copy_": {
-          "n_per_step": 7,
-          "ms_per_step": 4.756
+          "n_per_step": {
+            "median": 7.0,
+            "min": 7,
+            "max": 7
+          },
+          "ms_per_step": {
+            "median": 4.507,
+            "min": 4.472,
+            "max": 4.764
+          }
         },
         "tt_jit_pow": {
-          "n_per_step": 1,
-          "ms_per_step": 2.609
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 2.608,
+            "min": 2.606,
+            "max": 2.617
+          }
         },
         "tt_jit_distributed.all_reduce": {
-          "n_per_step": 3,
-          "ms_per_step": 0.98
+          "n_per_step": {
+            "median": 3.0,
+            "min": 3,
+            "max": 3
+          },
+          "ms_per_step": {
+            "median": 1.07,
+            "min": 0.201,
+            "max": 1.521
+          }
         },
         "tt_jit_where": {
-          "n_per_step": 2,
-          "ms_per_step": 0.055
+          "n_per_step": {
+            "median": 2.0,
+            "min": 2,
+            "max": 2
+          },
+          "ms_per_step": {
+            "median": 0.055,
+            "min": 0.052,
+            "max": 0.06
+          }
         },
         "tt_jit_div": {
-          "n_per_step": 1,
-          "ms_per_step": 0.015
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 0.015,
+            "min": 0.015,
+            "max": 0.015
+          }
         },
         "tt_jit_eq": {
-          "n_per_step": 1,
-          "ms_per_step": 0.004
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 0.004,
+            "min": 0.004,
+            "max": 0.005
+          }
         },
         "tt_jit_logical_and": {
-          "n_per_step": 1,
-          "ms_per_step": 0.002
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 0.002,
+            "min": 0.002,
+            "max": 0.002
+          }
         },
         "tt_jit_ones": {
-          "n_per_step": 1,
-          "ms_per_step": 0.0
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
         },
         "tt_jit_ones_like": {
-          "n_per_step": 1,
-          "ms_per_step": 0.0
+          "n_per_step": {
+            "median": 1.0,
+            "min": 1,
+            "max": 1
+          },
+          "ms_per_step": {
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+          }
         }
       },
       "per_step_rank0": [
@@ -307,6 +509,10 @@
           "collective_permute_async_span_ms": 0.0,
           "collective_permute_overlap_with_sync_ops_ms": 0.0,
           "sparsecore_busy_ms": 2.132,
+          "idle_with_sparsecore_busy_ms": 0.0,
+          "idle_with_async_xla_op_ms": 0.0,
+          "program_kinds_sum_ms": 32.586,
+          "program_kinds_overlap_ms": 0.0,
           "host_main_busy_ms": 26.008,
           "host_blocked_in_item_ms": 0.002,
           "host_dispatch_execute_ms": 25.159,
@@ -333,11 +539,15 @@
           "collective_permute_async_span_ms": 132.891,
           "collective_permute_overlap_with_sync_ops_ms": 132.884,
           "sparsecore_busy_ms": 34.625,
+          "idle_with_sparsecore_busy_ms": 0.0,
+          "idle_with_async_xla_op_ms": 0.0,
+          "program_kinds_sum_ms": 788.165,
+          "program_kinds_overlap_ms": 0.0,
           "host_main_busy_ms": 26.011,
           "host_blocked_in_item_ms": 0.003,
-          "host_dispatch_execute_ms": 357.625,
-          "host_dispatch_semaphore_wait_ms": 346.8,
-          "host_dispatch_excl_semaphore_ms": 10.824,
+          "host_dispatch_execute_ms": 361.036,
+          "host_dispatch_semaphore_wait_ms": 350.178,
+          "host_dispatch_excl_semaphore_ms": 10.857,
           "idle_with_host_main_in_cpu_op_ms": 0.028,
           "idle_with_host_main_in_item_ms": 0.0,
           "idle_with_no_host_main_cpu_op_ms": 0.543
@@ -359,11 +569,15 @@
           "collective_permute_async_span_ms": 132.897,
           "collective_permute_overlap_with_sync_ops_ms": 132.89,
           "sparsecore_busy_ms": 36.197,
+          "idle_with_sparsecore_busy_ms": 0.0,
+          "idle_with_async_xla_op_ms": 0.0,
+          "program_kinds_sum_ms": 803.228,
+          "program_kinds_overlap_ms": 0.0,
           "host_main_busy_ms": 25.789,
           "host_blocked_in_item_ms": 0.003,
-          "host_dispatch_execute_ms": 373.918,
-          "host_dispatch_semaphore_wait_ms": 363.254,
-          "host_dispatch_excl_semaphore_ms": 10.664,
+          "host_dispatch_execute_ms": 376.12,
+          "host_dispatch_semaphore_wait_ms": 365.407,
+          "host_dispatch_excl_semaphore_ms": 10.713,
           "idle_with_host_main_in_cpu_op_ms": 0.028,
           "idle_with_host_main_in_item_ms": 0.0,
           "idle_with_no_host_main_cpu_op_ms": 0.578
@@ -385,11 +599,15 @@
           "collective_permute_async_span_ms": 132.894,
           "collective_permute_overlap_with_sync_ops_ms": 132.888,
           "sparsecore_busy_ms": 36.209,
+          "idle_with_sparsecore_busy_ms": 0.0,
+          "idle_with_async_xla_op_ms": 0.0,
+          "program_kinds_sum_ms": 803.037,
+          "program_kinds_overlap_ms": 0.0,
           "host_main_busy_ms": 25.805,
           "host_blocked_in_item_ms": 0.003,
-          "host_dispatch_execute_ms": 374.065,
-          "host_dispatch_semaphore_wait_ms": 363.268,
-          "host_dispatch_excl_semaphore_ms": 10.796,
+          "host_dispatch_execute_ms": 376.279,
+          "host_dispatch_semaphore_wait_ms": 365.427,
+          "host_dispatch_excl_semaphore_ms": 10.853,
           "idle_with_host_main_in_cpu_op_ms": 0.028,
           "idle_with_host_main_in_item_ms": 0.0,
           "idle_with_no_host_main_cpu_op_ms": 0.58
@@ -411,11 +629,15 @@
           "collective_permute_async_span_ms": 265.746,
           "collective_permute_overlap_with_sync_ops_ms": 265.732,
           "sparsecore_busy_ms": 71.87,
+          "idle_with_sparsecore_busy_ms": 0.0,
+          "idle_with_async_xla_op_ms": 0.0,
+          "program_kinds_sum_ms": 1599.091,
+          "program_kinds_overlap_ms": 0.0,
           "host_main_busy_ms": 825.334,
           "host_blocked_in_item_ms": 798.769,
-          "host_dispatch_execute_ms": 708.635,
-          "host_dispatch_semaphore_wait_ms": 690.513,
-          "host_dispatch_excl_semaphore_ms": 18.121,
+          "host_dispatch_execute_ms": 711.297,
+          "host_dispatch_semaphore_wait_ms": 693.113,
+          "host_dispatch_excl_semaphore_ms": 18.184,
           "idle_with_host_main_in_cpu_op_ms": 4.337,
           "idle_with_host_main_in_item_ms": 3.891,
           "idle_with_no_host_main_cpu_op_ms": 1.835
@@ -426,6 +648,7 @@
   "xplane": {
     "notes": {
       "scope": "whole profiled window (all ~5 steps plus window edges), not per step",
+      "device_idle_time": "XProf overview_page device_idle_time_percent and idle_time_high_confidence_ps. XProf's own definition over its own interval (that interval was not reproduced from the Chrome trace; the ms value exceeds the sum of the per-step idle over the profiled steps); not the same quantity as device_idle_between_programs in the per-step section, which is per step and counts only time outside TensorCore 'XLA Modules' events",
       "mxu_utilization_pct_reported": "reported as 0.0 for every file; hardware perf counters were evidently not captured, so treat as not obtainable",
       "hbm_peak_in_use": "heap allocated + stack reserved (program scratch) at the peak, per XProf memory_profile"
     },
@@ -441,6 +664,11 @@
           "median": 0.8,
           "min": 0.7,
           "max": 0.9
+        },
+        "device_idle_time_ms": {
+          "median": 229.585,
+          "min": 224.543,
+          "max": 239.908
         },
         "mxu_utilization_pct_reported": {
           "median": 0.0,
