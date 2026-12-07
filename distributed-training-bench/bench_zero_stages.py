@@ -35,6 +35,10 @@ Run
     # baseline without ZeRO (plain data parallel)
     deepspeed --num_gpus=4 bench_zero_stages.py --stage 0
 
+    # ZeRO-3 with each decoder layer marked as a ZeRO-3 leaf module
+    # (ds_configs/zero3_leaf.json; see README "ZeRO-3 leaf modules")
+    deepspeed --num_gpus=4 bench_zero_stages.py --stage 3 --leaf
+
 Results are appended to results/<host>-<gpu>-<n>gpu.jsonl, one line per run, so a
 sweep can be assembled afterwards without re-running anything.
 """
@@ -62,14 +66,30 @@ DS_CONFIG_DIR = HERE / "ds_configs"
 # identically. Only the sharding engine differs between the two files.
 from common import (  # noqa: E402
     build_model,
+    data_generator,
     describe_env,
     local_rank,
     log,
     nccl_share,
     rank,
+    seed_model_init,
     synthetic_batch,
     world_size,
 )
+
+
+def count_leaf_modules(model) -> int:
+    """How many modules DeepSpeed actually flagged as ZeRO-3 leaf modules.
+
+    Uses deepspeed.utils.get_z3_leaf_modules when available and falls back to
+    the `_z3_leaf` attribute that set_z3_leaf_modules() / the `leaf_module`
+    config key set on each flagged module."""
+    try:
+        from deepspeed.utils import get_z3_leaf_modules
+
+        return len(get_z3_leaf_modules(model))
+    except Exception:
+        return sum(1 for m in model.modules() if getattr(m, "_z3_leaf", False))
 
 
 # --------------------------------------------------------------------------- #
@@ -89,19 +109,28 @@ def main() -> None:
     p.add_argument("--dtype", default="bf16", choices=["bf16", "fp16"])
     p.add_argument("--offload", action="store_true",
                    help="ZeRO-3 optimizer+param offload to CPU")
+    p.add_argument("--leaf", action="store_true",
+                   help="ZeRO-3 only: use ds_configs/zero3_leaf.json, which marks each "
+                        "decoder layer as a ZeRO-3 leaf module")
     p.add_argument("--profile", action="store_true",
                    help="run a short profiled window to measure NCCL share")
     p.add_argument("--real-weights", action="store_true",
                    help="download real weights instead of random init")
     p.add_argument("--tag", default="", help="free-form label recorded in results")
+    p.add_argument("--seed", type=int, default=1234,
+                   help="seeds model init; rank r draws inputs from seed + 9000 + r")
+    p.add_argument("--trial", type=int, default=None,
+                   help="repeat index, recorded in results (set by gke/submit-jobs.sh)")
     args = p.parse_args()
+    if args.leaf and args.stage != 3:
+        p.error("--leaf only applies to --stage 3")
 
     deepspeed.init_distributed()
     torch.cuda.set_device(local_rank())
     device = torch.device("cuda", local_rank())
 
     dtype = torch.bfloat16 if args.dtype == "bf16" else torch.float16
-    cfg_path = DS_CONFIG_DIR / f"zero{args.stage}.json"
+    cfg_path = DS_CONFIG_DIR / ("zero3_leaf.json" if args.leaf else f"zero{args.stage}.json")
     ds_config = json.loads(cfg_path.read_text())
     ds_config["train_micro_batch_size_per_gpu"] = args.micro_batch
     ds_config["gradient_accumulation_steps"] = 1
@@ -113,12 +142,14 @@ def main() -> None:
 
     log(f"model={args.model} stage={args.stage} world={world_size()} "
         f"micro_bs={args.micro_batch} seq={args.seq_len} dtype={args.dtype} "
-        f"offload={args.offload}")
+        f"offload={args.offload} leaf={args.leaf} config={cfg_path.name} "
+        f"seed={args.seed} trial={args.trial}")
 
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     vocab = len(tok)
 
     t_build = time.time()
+    seed_model_init(args.seed)
     model = build_model(args.model, dtype, random_init=not args.real_weights)
     n_params = sum(p.numel() for p in model.parameters())
     log(f"model built in {time.time() - t_build:.0f}s, {n_params / 1e9:.2f}B params")
@@ -129,13 +160,27 @@ def main() -> None:
         config=ds_config,
     )
 
+    # Count leaf modules after initialize(): that is where DeepSpeed applies the
+    # `leaf_module` config. A config key that an older DeepSpeed ignores would
+    # otherwise produce a plain ZeRO-3 number under the zero-3-leaf label.
+    leaf_modules = count_leaf_modules(engine.module) if args.stage == 3 else None
+    if leaf_modules is not None:
+        log(f"ZeRO-3 leaf modules: {leaf_modules}")
+    if args.leaf and not leaf_modules:
+        raise SystemExit(
+            "--leaf was requested but DeepSpeed flagged 0 leaf modules. The "
+            "`leaf_module` config key was ignored or matched nothing (check the "
+            "DeepSpeed version and the decoder layer class name); aborting so no "
+            "zero-3-leaf number is recorded for a plain ZeRO-3 run.")
+
+    gen = data_generator(args.seed, device)
     torch.cuda.reset_peak_memory_stats(device)
 
     step_times: list[float] = []
     oom = False
     try:
         for step in range(args.steps):
-            batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device)
+            batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device, gen)
             torch.cuda.synchronize()
             t0 = time.perf_counter()
             loss = engine(**batch).loss
@@ -160,7 +205,7 @@ def main() -> None:
         from torch.profiler import ProfilerActivity, profile
         with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
             for _ in range(5):
-                batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device)
+                batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device, gen)
                 loss = engine(**batch).loss
                 engine.backward(loss)
                 engine.step()
@@ -177,13 +222,20 @@ def main() -> None:
         median_s = None
         tps_global = None
 
+    strategy = (f"zero-{args.stage}" + ("-leaf" if args.leaf else "")
+                + ("-offload" if args.offload else ""))
     record = {
         "tag": args.tag,
         "model": args.model,
         "params_b": round(n_params / 1e9, 3),
         "zero_stage": args.stage,
-        "strategy": f"zero-{args.stage}" + ("-offload" if args.offload else ""),
+        "strategy": strategy,
         "offload": args.offload,
+        "leaf": args.leaf,
+        "leaf_modules": leaf_modules,
+        "ds_config": cfg_path.name,
+        "seed": args.seed,
+        "trial": args.trial,
         "world_size": world_size(),
         "micro_batch": args.micro_batch,
         "seq_len": args.seq_len,
@@ -209,8 +261,11 @@ def main() -> None:
             f.write(json.dumps(record) + "\n")
 
         log("=" * 62)
-        log(f"stage {args.stage}{' +offload' if args.offload else ''}"
-            f"{'  [OOM]' if oom else ''}")
+        log(f"stage {args.stage}{' +leaf' if args.leaf else ''}"
+            f"{' +offload' if args.offload else ''}{'  [OOM]' if oom else ''}"
+            + (f"  trial {args.trial}" if args.trial is not None else ""))
+        if leaf_modules is not None:
+            log(f"  leaf modules    {leaf_modules}")
         if not oom:
             log(f"  throughput      {record['tokens_per_sec_global']:,} tok/s (global)")
             log(f"  step time       {record['step_ms_median']} ms median")

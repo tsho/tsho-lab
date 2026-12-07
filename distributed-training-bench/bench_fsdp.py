@@ -43,11 +43,13 @@ from transformers import AutoTokenizer
 
 from common import (
     build_model,
+    data_generator,
     describe_env,
     local_rank,
     log,
     nccl_share,
     rank,
+    seed_model_init,
     synthetic_batch,
     world_size,
 )
@@ -105,6 +107,10 @@ def main() -> None:
     p.add_argument("--profile", action="store_true")
     p.add_argument("--real-weights", action="store_true")
     p.add_argument("--tag", default="")
+    p.add_argument("--seed", type=int, default=1234,
+                   help="seeds model init; rank r draws inputs from seed + 9000 + r")
+    p.add_argument("--trial", type=int, default=None,
+                   help="repeat index, recorded in results (set by gke/submit-jobs.sh)")
     args = p.parse_args()
 
     dist.init_process_group(backend="nccl")
@@ -114,12 +120,14 @@ def main() -> None:
 
     strategy = f"fsdp2-{'reshard' if args.reshard else 'noreshard'}" + ("-offload" if args.offload else "")
     log(f"model={args.model} strategy={strategy} world={world_size()} "
-        f"micro_bs={args.micro_batch} seq={args.seq_len} dtype={args.dtype}")
+        f"micro_bs={args.micro_batch} seq={args.seq_len} dtype={args.dtype} "
+        f"seed={args.seed} trial={args.trial}")
 
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
     vocab = len(tok)
 
     t_build = time.time()
+    seed_model_init(args.seed)
     model = build_model(args.model, dtype, random_init=not args.real_weights).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     log(f"model built in {time.time() - t_build:.0f}s, {n_params / 1e9:.2f}B params")
@@ -127,6 +135,7 @@ def main() -> None:
     apply_fsdp2(model, dtype, reshard=args.reshard, offload=args.offload)
     optim = torch.optim.AdamW(model.parameters(), lr=1e-5, betas=(0.9, 0.95), weight_decay=0.0)
 
+    gen = data_generator(args.seed, device)
     torch.cuda.reset_peak_memory_stats(device)
 
     step_times: list[float] = []
@@ -134,7 +143,7 @@ def main() -> None:
     step = 0
     try:
         for step in range(args.steps):
-            batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device)
+            batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device, gen)
             torch.cuda.synchronize()
             t0 = time.perf_counter()
             optim.zero_grad(set_to_none=True)
@@ -160,7 +169,7 @@ def main() -> None:
         from torch.profiler import ProfilerActivity, profile
         with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
             for _ in range(5):
-                batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device)
+                batch = synthetic_batch(args.micro_batch, args.seq_len, vocab, device, gen)
                 optim.zero_grad(set_to_none=True)
                 loss = model(**batch).loss
                 loss.backward()
@@ -187,6 +196,8 @@ def main() -> None:
         "strategy": strategy,
         "zero_stage": None,
         "offload": args.offload,
+        "seed": args.seed,
+        "trial": args.trial,
         "world_size": world_size(),
         "micro_batch": args.micro_batch,
         "seq_len": args.seq_len,
@@ -212,7 +223,8 @@ def main() -> None:
             f.write(json.dumps(record) + "\n")
 
         log("=" * 62)
-        log(f"{strategy}{'  [OOM]' if oom else ''}")
+        log(f"{strategy}{'  [OOM]' if oom else ''}"
+            + (f"  trial {args.trial}" if args.trial is not None else ""))
         if not oom:
             log(f"  throughput      {record['tokens_per_sec_global']:,} tok/s (global)")
             log(f"  step time       {record['step_ms_median']} ms median")

@@ -8,6 +8,10 @@
 #   PROJECT=YOUR_PROJECT ./run-gke.sh pool-a100                      # swap to A100-40GBx4 Spot
 #   PROJECT=YOUR_PROJECT BUCKET=YOUR_PROJECT-dtb ./run-gke.sh jobs-a100
 #   PROJECT=YOUR_PROJECT ./run-gke.sh down                           # DELETE EVERYTHING billable
+#
+# jobs-l4 / jobs-a100 pass ONLY, REPEATS, PYTORCH_ALLOC_CONF, EXTRA_ENV, MODE and
+# DRY_RUN through to submit-jobs.sh (see the header there), e.g.
+#   ONLY='^(zero3|zero3-leaf)$' REPEATS=5 PROJECT=YOUR_PROJECT ./run-gke.sh jobs-l4
 set -euo pipefail
 
 PROJECT=${PROJECT:?set PROJECT}

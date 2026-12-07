@@ -70,13 +70,15 @@ def describe_env() -> dict:
     except Exception:
         pass
 
-    ds_version = None
-    try:
-        import deepspeed
+    def _version(module_name: str):
+        # Guarded: a missing or broken package must not abort the run.
+        try:
+            module = __import__(module_name)
+            return getattr(module, "__version__", None)
+        except Exception:
+            return None
 
-        ds_version = deepspeed.__version__
-    except Exception:
-        pass
+    ds_version = _version("deepspeed")
 
     return {
         "host": socket.gethostname(),
@@ -89,7 +91,16 @@ def describe_env() -> dict:
         "cuda": torch.version.cuda,
         "nccl": ".".join(str(v) for v in torch.cuda.nccl.version()),
         "deepspeed": ds_version,
+        "transformers": _version("transformers"),
+        "accelerate": _version("accelerate"),
         "python": platform.python_version(),
+        # Allocator settings change peak reserved memory (and can decide OOM on
+        # L4), so record whichever spelling was set for this run.
+        "alloc_conf": {
+            k: os.environ[k]
+            for k in ("PYTORCH_ALLOC_CONF", "PYTORCH_CUDA_ALLOC_CONF")
+            if os.environ.get(k)
+        } or None,
     }
 
 
@@ -113,8 +124,31 @@ def build_model(model_name: str, dtype: torch.dtype, random_init: bool):
     return model
 
 
-def synthetic_batch(bs: int, seq_len: int, vocab: int, device) -> dict:
-    ids = torch.randint(0, vocab, (bs, seq_len), device=device)
+# Offset between the model-init seed and the data seed, so the two streams never
+# coincide. Each rank gets its own data stream: seed + DATA_SEED_OFFSET + rank.
+DATA_SEED_OFFSET = 9000
+
+
+def seed_model_init(seed: int) -> None:
+    """Seed the global RNGs used by random init, so every trial (and both
+    engines) start from the same weights."""
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def data_generator(seed: int, device) -> torch.Generator:
+    """Per-rank generator for the synthetic inputs. Every trial and both engines
+    see the same token ids on the same rank, independent of anything else that
+    consumes the global RNG (model init, dropout, the engine itself)."""
+    g = torch.Generator(device=device)
+    g.manual_seed(seed + DATA_SEED_OFFSET + rank())
+    return g
+
+
+def synthetic_batch(bs: int, seq_len: int, vocab: int, device,
+                    generator: torch.Generator | None = None) -> dict:
+    ids = torch.randint(0, vocab, (bs, seq_len), device=device, generator=generator)
     return {"input_ids": ids, "labels": ids, "attention_mask": torch.ones_like(ids)}
 
 

@@ -26,10 +26,12 @@ PY
 echo
 echo "== Dependencies =="
 # Use the DLVM torch. Do not pass --no-deps; pin torch only.
+# deepspeed / transformers match gke/Dockerfile (the versions used in the
+# DeepSpeed maintainer's ZeRO-3 leaf-module reproduction).
 pip install --upgrade pip
 pip install \
-  "deepspeed>=0.18.2" \
-  "transformers>=4.56,<5.0.0" \
+  "deepspeed==0.19.6" \
+  "transformers==4.57.6" \
   "accelerate" \
   "nvidia-ml-py" \
   "sentencepiece" \
