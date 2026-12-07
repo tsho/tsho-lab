@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-07",
+  "where": "Google Colab, TPU runtime (shown as v5e1)",
+  "accelerator": "TPU v5e, 1 chip",
+  "python": "3.13.18",
+  "jax": "0.11.2",
+  "jaxlib": "0.11.2",
+  "libtpu": "0.0.50",
+  "numpy": "2.4.6",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "installed_by_notebook": [],
+  "notebook": "jax_tpu_getting_started.ipynb",
+  "notes": "The packages preinstalled on the Colab TPU runtime were used as is."
+}
