@@ -4,6 +4,11 @@
     python3 summarize.py --markdown         # markdown table for the post
     python3 summarize.py --plot             # figure comparing hardware
 
+Repeated runs of the same config (gke/submit-jobs.sh REPEATS=N, recorded as
+`trial`) are grouped per hardware + config. With more than one trial the table
+reports the median of the per-trial medians, the min-max range of tok/s, and the
+number of trials. A single run per config prints the original one-row layout.
+
 The figure is the point of the whole exercise: the same ZeRO stages on NVLink
 hardware and on PCIe-only hardware, so the communication cost is visible rather
 than asserted.
@@ -13,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import statistics
 from collections import defaultdict
 from pathlib import Path
 
@@ -51,11 +57,13 @@ def label(r: dict) -> str:
 
 
 def _sort_key(r: dict) -> tuple:
-    # DeepSpeed rows first (by stage), then FSDP rows (by strategy name), so the
-    # comparison reads engine-by-engine.
+    # DeepSpeed rows first (by stage, then variant), then FSDP rows (by strategy
+    # name), so the comparison reads engine-by-engine.
+    if r.get("zero_stage") is not None:
+        return (0, r.get("zero_stage") or 0, r.get("strategy") or "")
     if r.get("strategy"):
         return (1, 99, r["strategy"])
-    return (0, r.get("zero_stage") or 0, "")
+    return (0, 0, "")
 
 
 def hw(r: dict) -> str:
@@ -65,39 +73,127 @@ def hw(r: dict) -> str:
     return f"{e['gpu_name']} x{e['gpu_count']} ({link})"
 
 
-def table(rows: list[dict], markdown: bool) -> None:
-    by_hw: dict[str, list[dict]] = defaultdict(list)
-    for r in rows:
-        by_hw[hw(r)].append(r)
+def _median(xs: list) -> float | None:
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
 
-    for hardware, rs in by_hw.items():
-        rs.sort(key=_sort_key)
+
+def aggregate(rs: list[dict]) -> dict:
+    """Collapse the trials of one config into one row.
+
+    tok/s and step ms: median of the per-trial medians (each trial already
+    reports the median over its measured steps), plus the min-max of tok/s.
+    Peak memory: the max over completed trials, since the worst trial decides
+    whether the config fits. NCCL share: median over trials that ran the
+    profiler. OOM trials count towards `trials` and the status column but not
+    towards the statistics (unless every trial OOMed)."""
+    ok = [r for r in rs if not r.get("oom") and r.get("tokens_per_sec_global")]
+    tps = [r["tokens_per_sec_global"] for r in ok]
+    fracs = [(r.get("profile") or {}).get("comm_fraction") for r in ok]
+    leafs = sorted({r["leaf_modules"] for r in rs if r.get("leaf_modules") is not None})
+    # Peak memory from completed trials; an OOM trial's peak is wherever it died.
+    allocs = [r["peak_alloc_gb"] for r in (ok or rs) if r.get("peak_alloc_gb") is not None]
+    return {
+        "label": label(rs[0]),
+        "sort": _sort_key(rs[0]),
+        "trials": len(rs),
+        "ok": len(ok),
+        "oom": sum(1 for r in rs if r.get("oom")),
+        "tps": _median(tps),
+        "tps_min": min(tps) if tps else None,
+        "tps_max": max(tps) if tps else None,
+        "step_ms": _median([r.get("step_ms_median") for r in ok]),
+        "peak_alloc_gb": max(allocs) if allocs else None,
+        "comm_fraction": _median(fracs),
+        "leaf_modules": "/".join(str(x) for x in leafs) if leafs else None,
+    }
+
+
+def group(rows: list[dict]) -> dict[str, list[dict]]:
+    """{hardware: [aggregated row per config]}, configs in engine order."""
+    buckets: dict[tuple, list[dict]] = defaultdict(list)
+    for r in rows:
+        key = (hw(r), label(r), r.get("model"), r.get("seq_len"), r.get("micro_batch"))
+        buckets[key].append(r)
+    by_hw: dict[str, list[dict]] = defaultdict(list)
+    for key, rs in buckets.items():
+        row = aggregate(rs)
+        row["model"], row["seq_len"], row["micro_batch"] = key[2], key[3], key[4]
+        by_hw[key[0]].append(row)
+    for rs in by_hw.values():
+        rs.sort(key=lambda a: a["sort"])
+    return by_hw
+
+
+def _status(a: dict) -> str:
+    if a["oom"] == 0:
+        return "ok"
+    if a["trials"] == 1:
+        return "**OOM**"
+    return f"**OOM** {a['oom']}/{a['trials']}"
+
+
+def _fmt_int(x) -> str:
+    return f"{round(x):,}" if x else "—"
+
+
+def table(rows: list[dict], markdown: bool) -> None:
+    for hardware, rs in group(rows).items():
         print()
         print(f"### {hardware}")
-        model = rs[0]["model"]
-        print(f"model {model} · seq {rs[0]['seq_len']} · micro-batch {rs[0]['micro_batch']}")
+        print(f"model {rs[0]['model']} · seq {rs[0]['seq_len']} · micro-batch {rs[0]['micro_batch']}")
         print()
-        hdr = ["config", "tok/s", "step ms", "peak alloc GB", "NCCL share", "status"]
-        if markdown:
-            print("| " + " | ".join(hdr) + " |")
-            print("|" + "|".join(["---"] * len(hdr)) + "|")
+        multi = any(a["trials"] > 1 for a in rs)
+        show_leaf = any(a["leaf_modules"] is not None for a in rs)
+        if multi:
+            hdr = ["config", "trials", "tok/s (median)", "tok/s min-max", "step ms",
+                   "peak alloc GB (max)", "NCCL share"]
+            widths = [22, 7, 15, 18, 10, 20, 12]
         else:
-            print(f"{hdr[0]:<20}{hdr[1]:>10}{hdr[2]:>10}{hdr[3]:>16}{hdr[4]:>12}  {hdr[5]}")
-        for r in rs:
-            comm = r.get("profile") or {}
-            frac = comm.get("comm_fraction")
-            cells = [
-                label(r),
-                f"{r['tokens_per_sec_global']:,}" if r["tokens_per_sec_global"] else "—",
-                f"{r['step_ms_median']}" if r["step_ms_median"] else "—",
-                f"{r['peak_alloc_gb']}",
-                f"{frac:.1%}" if frac is not None else "—",
-                "**OOM**" if r["oom"] else "ok",
-            ]
+            hdr = ["config", "tok/s", "step ms", "peak alloc GB", "NCCL share"]
+            widths = [20, 10, 10, 16, 12]
+        if show_leaf:
+            hdr.append("leaf modules")
+            widths.append(14)
+        hdr.append("status")
+
+        def emit(cells: list[str]) -> None:
             if markdown:
                 print("| " + " | ".join(cells) + " |")
             else:
-                print(f"{cells[0]:<20}{cells[1]:>10}{cells[2]:>10}{cells[3]:>16}{cells[4]:>12}  {cells[5]}")
+                head = f"{cells[0]:<{widths[0]}}"
+                head += "".join(f"{c:>{w}}" for c, w in zip(cells[1:-1], widths[1:]))
+                print(f"{head}  {cells[-1]}")
+
+        emit(hdr)
+        if markdown:
+            print("|" + "|".join(["---"] * len(hdr)) + "|")
+        for a in rs:
+            frac = a["comm_fraction"]
+            if multi:
+                rng = (f"{_fmt_int(a['tps_min'])}-{_fmt_int(a['tps_max'])}"
+                       if a["tps_min"] is not None else "—")
+                cells = [
+                    a["label"],
+                    str(a["trials"]),
+                    _fmt_int(a["tps"]),
+                    rng,
+                    f"{a['step_ms']:.1f}" if a["step_ms"] else "—",
+                    f"{a['peak_alloc_gb']}" if a["peak_alloc_gb"] is not None else "—",
+                    f"{frac:.1%}" if frac is not None else "—",
+                ]
+            else:
+                cells = [
+                    a["label"],
+                    _fmt_int(a["tps"]),
+                    f"{a['step_ms']}" if a["step_ms"] else "—",
+                    f"{a['peak_alloc_gb']}",
+                    f"{frac:.1%}" if frac is not None else "—",
+                ]
+            if show_leaf:
+                cells.append(a["leaf_modules"] if a["leaf_modules"] is not None else "—")
+            cells.append(_status(a))
+            emit(cells)
 
 
 def plot(rows: list[dict]) -> None:
@@ -105,15 +201,13 @@ def plot(rows: list[dict]) -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    ok = [r for r in rows if not r["oom"] and r["tokens_per_sec_global"]]
-    if not ok:
+    # One bar per hardware + config: the median over trials (see aggregate()).
+    by_hw = {h: [a for a in rs if a["tps"]] for h, rs in group(rows).items()}
+    by_hw = {h: rs for h, rs in by_hw.items() if rs}
+    if not by_hw:
         raise SystemExit("nothing to plot (all runs OOMed?)")
 
-    by_hw: dict[str, list[dict]] = defaultdict(list)
-    for r in ok:
-        by_hw[hw(r)].append(r)
-
-    stages = sorted({label(r) for r in ok},
+    stages = sorted({a["label"] for rs in by_hw.values() for a in rs},
                     key=lambda s: (("offload" in s), s))
 
     fig, (ax_t, ax_c) = plt.subplots(
@@ -124,12 +218,11 @@ def plot(rows: list[dict]) -> None:
     width = 0.8 / max(len(by_hw), 1)
     for i, (hardware, rs) in enumerate(sorted(by_hw.items())):
         color = SERIES[i % len(SERIES)]
-        lookup = {label(r): r for r in rs}
+        lookup = {a["label"]: a for a in rs}
         xs = [j + i * width - 0.4 + width / 2 for j in range(len(stages))]
-        tput = [lookup[s]["tokens_per_sec_global"] if s in lookup else 0 for s in stages]
+        tput = [lookup[s]["tps"] if s in lookup else 0 for s in stages]
         share = [
-            (lookup[s].get("profile") or {}).get("comm_fraction", 0) * 100
-            if s in lookup else 0
+            (lookup[s]["comm_fraction"] or 0) * 100 if s in lookup else 0
             for s in stages
         ]
         # 4px-equivalent rounded ends are an HTML affordance; in matplotlib we
