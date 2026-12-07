@@ -9,6 +9,17 @@
   "numpy": "2.4.6",
   "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
   "installed_by_notebook": [],
-  "notebook": "jax_tpu_getting_started.ipynb",
-  "notes": "The packages preinstalled on the Colab TPU runtime were used as is."
+  "notes": "Both runs were made on 2026-12-07 on the Colab TPU runtime with the preinstalled packages listed here. The environment cell of both runs reported the same versions.",
+  "runs": {
+    "run1": {
+      "notebook": "jax_tpu_getting_started_run1.ipynb",
+      "results": "results_colab_tpu_v5e1_run1.json",
+      "notebook_version": 2
+    },
+    "run2": {
+      "notebook": "jax_tpu_getting_started.ipynb",
+      "results": "results_colab_tpu_v5e1_run2.json",
+      "notebook_version": 3
+    }
+  }
 }
