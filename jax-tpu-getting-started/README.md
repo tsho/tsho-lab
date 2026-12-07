@@ -11,9 +11,11 @@ product, and time things correctly. It was written for the article
 
 | File | Contents |
 |---|---|
-| `jax_tpu_getting_started.ipynb` | The measurement notebook, stored without outputs |
-| `results_colab_tpu_v5e1.json` | The `results` dict printed by the last cell of the run described below |
-| `versions.json` | The environment of that run |
+| `jax_tpu_getting_started.ipynb` | The current measurement notebook (version 3), stored without outputs |
+| `results_colab_tpu_v5e1_run2.json` | The `results` dict printed by the current notebook (second run) |
+| `jax_tpu_getting_started_run1.ipynb` | The notebook as it was for the first run (version 2) |
+| `results_colab_tpu_v5e1_run1.json` | The `results` dict of the first run |
+| `versions.json` | The environment of both runs |
 | `requirements.txt` | Packages for running the notebook on a local CPU machine |
 
 ## How to run
@@ -50,11 +52,12 @@ CPU backends.
 Every timed call blocks on its result, and the first call is reported
 separately from later calls.
 
-## Results of one run
+## Results of the first run
 
 Google Colab TPU runtime (TPU v5e, 1 chip), 2026-12-07, Python 3.13.18,
-JAX 0.11.2, jaxlib 0.11.2, libtpu 0.0.50, NumPy 2.4.6. One run, not a
-controlled benchmark. Full values are in `results_colab_tpu_v5e1.json`.
+JAX 0.11.2, jaxlib 0.11.2, libtpu 0.0.50, NumPy 2.4.6. Not a controlled
+benchmark. Full values are in `results_colab_tpu_v5e1_run1.json`. The article
+uses these numbers unless it says otherwise.
 
 Matrix product, 4096 x 4096 float32 (medians of 20 calls):
 
@@ -93,6 +96,47 @@ Per-example gradients (32 features):
 
 Training loop: first step 214.1 ms, later steps 0.256 ms (median of 199),
 loss 1.073 to 0.305.
+
+## Second run (re-verification)
+
+After review, four things were changed in the notebook and the whole notebook
+was run again on the same day and the same kind of runtime:
+
+- the recompile cell creates its inputs from fresh PRNG keys and waits for
+  them before timing
+- the precision cell also measures a per-operation
+  `jnp.matmul(a, b, precision="highest")`
+- the PRNG cell uses a separate key for the `split` check
+- the training cell waits for the parameters and minibatches before the loop
+
+| Measurement | First run | Second run |
+|---|---|---|
+| Matmul, first call | 558.8 ms | 568.9 ms |
+| Matmul, dispatch only | 0.068 ms | 0.068 ms |
+| Matmul, synchronized | 0.915 ms | 0.927 ms |
+| `np.asarray(out)` | 26.8 ms | 28.2 ms |
+| Matmul, default precision (precision cell) | 0.968 ms | 0.958 ms |
+| Matmul, `"float32"` | 4.738 ms | 4.722 ms |
+| Matmul, `precision="highest"` | not measured | 4.726 ms |
+| 3-layer MLP, no `jit` | 0.546 ms | 0.360 ms |
+| 3-layer MLP, `jit`, first call | 246.7 ms | 240.0 ms |
+| 3-layer MLP, `jit`, steady | 0.224 ms | 0.175 ms |
+| Recompile: shape (1024, 1024), steady | 0.237 ms | 0.203 ms |
+| Recompile: shape (512, 1024), first call | 232.8 ms | 272.3 ms |
+| Gradients 1: loop, no `jit` (64) | 233.6 ms | 215.2 ms |
+| Gradients 2: loop, `jit` (64) | 42.1 ms | 38.3 ms |
+| Gradients 3: `vmap`, no `jit` (64) | 3.07 ms | 3.28 ms |
+| Gradients 4: `jit(vmap)` (64) | 0.153 ms | 0.218 ms |
+| Gradients 5: `jit(vmap)` (1,024) | 0.155 ms | 0.180 ms |
+| Training, first step | 214.1 ms | 200.3 ms |
+| Training, later steps | 0.256 ms | 0.263 ms |
+
+The computed values (matmul errors, `C.mean()`, the loss curve) are identical
+in the two runs. `precision="highest"` lowered to `HIGHEST` and gave the same
+errors and mean as the `"float32"` setting. Timings of 1 ms or more agree
+within about 10%, except the first call at the new shape in the recompile
+cell (about 17% longer in the second run). Sub-millisecond timings vary more
+from run to run (up to about 40%), so ratios built from them are rough.
 
 ## Notes
 
