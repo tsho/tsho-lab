@@ -237,6 +237,17 @@ commands and write the same files as before when run against stub commands;
 `summarize.py` output and the two PNGs are byte-identical. The restyled
 scripts were not run again on a TPU VM.
 
+One difference in behaviour, in error handling only: in `trial`, the original
+caught every `Exception` around `tpu-info` and around stopping the server, and
+ignored a failed stop silently. The restyled code catches only the expected
+errors (`OSError` and `subprocess.SubprocessError` for `tpu-info`; `OSError`
+and `subprocess.TimeoutExpired` for the `SIGTERM` stop; `OSError` for the
+`SIGKILL` fallback) and prints a failed stop to stderr. Any other exception
+now ends the run instead of being ignored. In the published run the
+`tpu-info` branch was not taken: all 31 records have `tpu-info` output and
+none has "tpu-info failed". Whether a stop ever fell back to `SIGKILL` was
+not recorded by the original code.
+
 [pyguide]: https://google.github.io/styleguide/pyguide.html
 [shguide]: https://google.github.io/styleguide/shellguide.html
 

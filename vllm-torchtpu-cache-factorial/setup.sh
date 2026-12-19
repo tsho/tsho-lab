@@ -153,6 +153,21 @@ print(current_platform.device_name)"
     || echo "none (expected)"
 }
 
+#######################################
+# Install vllm-torchtpu into a new virtual environment and record the result.
+# Globals:
+#   HOME
+#   TIMINGS
+#   VENV
+#   VLLM_TORCHTPU_VERSION
+#   UV_TORCH_BACKEND
+# Arguments:
+#   None
+# Outputs:
+#   Writes step markers and the timings to stdout. Writes
+#   ~/setup_timings.txt, ~/environment.txt, ~/pip_versions.txt and
+#   ~/versions.json.
+#######################################
 main() {
   : > "${TIMINGS}"
 

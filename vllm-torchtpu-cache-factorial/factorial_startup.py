@@ -35,6 +35,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -284,6 +285,10 @@ def trial(
 
     Returns:
         The record written to results.jsonl.
+
+    Raises:
+        SystemExit: A gold copy to restore does not exist.
+        subprocess.CalledProcessError: Restoring a gold copy failed.
     """
     stop_server()
     if clear_model and HF_MODEL.exists():
@@ -320,16 +325,21 @@ def trial(
                 tpu_info = subprocess.run(
                     ["tpu-info"], capture_output=True, text=True, timeout=60
                 ).stdout
-            except Exception as e:  # noqa: BLE001
+            except (OSError, subprocess.SubprocessError) as e:
                 tpu_info = f"tpu-info failed: {e!r}"
         try:
             os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
             proc.wait(timeout=120)
-        except Exception:  # noqa: BLE001
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"SIGTERM stop failed: {e!r}", file=sys.stderr, flush=True)
             try:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-            except Exception:  # noqa: BLE001
-                pass
+            except OSError as kill_error:
+                print(
+                    f"SIGKILL stop failed: {kill_error!r}",
+                    file=sys.stderr,
+                    flush=True,
+                )
     stop_server()
     after = snapshot("after", trial_id)
     chip_lines = [
