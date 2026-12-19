@@ -1,0 +1,32 @@
+[project]
+name = "vllm-torchtpu-cache-factorial"
+version = "0.1.0"
+description = "Startup time of vllm-torchtpu on a single TPU v6e chip with compile artifacts present or empty at three cache locations."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "matplotlib==3.11.2",
+]
+
+[dependency-groups]
+dev = ["ruff==0.17.6"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 80
+indent-width = 4
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "D", "UP", "B"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+force-single-line = true
+force-sort-within-sections = true

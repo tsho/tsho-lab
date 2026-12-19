@@ -1,0 +1,219 @@
+{
+ "A1": {
+  "weights_download_s": 60.46542,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "E0": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "K1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 1
+ },
+ "K2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "K3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F01_V0T31T20_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F02_V0T30T20_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F03_V1T30T20_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F04_V1T30T20_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F05_V0T31T21_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F06_V0T30T21_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F07_V1T31T21_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F08_V0T30T20_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F09_V0T31T20_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F10_V1T31T21_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F11_V1T30T20_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F12_V0T30T20_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F13_V0T31T20_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F14_V1T30T21_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F15_V0T30T21_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F16_V1T31T21_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F17_V0T30T21_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F18_V1T30T21_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F19_V0T31T21_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F20_V1T31T20_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F21_V1T30T21_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F22_V1T31T20_r2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "F23_V0T31T21_r3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "F24_V1T31T20_r1": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "7dc464341f"
+  ],
+  "directly_load_lines": 9
+ },
+ "A2": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ },
+ "A3": {
+  "weights_download_s": null,
+  "torch_compile_cache_hash": [
+   "918ec683ab"
+  ],
+  "directly_load_lines": 0
+ }
+}
