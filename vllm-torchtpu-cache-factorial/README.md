@@ -243,8 +243,9 @@ comes from this check.
 
 - `setup.sh` exited 0 in 31 s and installed the same Python (3.12.16) and
   the same versions of `vllm-torchtpu`, `torch`, `torch-tpu`, `libtpu`, `jax`
-  and `transformers` as the published run. Two transitive packages resolved to newer versions (`anthropic`
-  2.23.0, `filelock` 4.7.0; the published run had 2.22.0 and 4.6.2).
+  and `transformers` as the published run. Ten other packages resolved to newer versions,
+  including `anthropic` 2.23.0 and `filelock` 4.7.0 (published run: 2.22.0
+  and 4.6.2).
 - `python ~/factorial_startup.py --help` exited 0.
 - `python ~/factorial_startup.py extra-a --count 1` exited 0 with nothing on
   stderr: one start with no model on disk and the four locations empty.
