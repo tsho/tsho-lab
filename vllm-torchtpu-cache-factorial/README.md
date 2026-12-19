@@ -14,8 +14,8 @@ Write-up: [English](https://implicit-none.com/en/torchtpu-compilation-cache/),
 
 This follows [`vllm-torchtpu-zero-to-serving`](../vllm-torchtpu-zero-to-serving/),
 which measured seven starts under three cache conditions and left open which
-cache supplied the speedup. `serve.sh` and `setup.sh` here are byte-identical
-to the ones in that directory.
+cache supplied the speedup. `serve.sh` and `setup.sh` here run the same
+commands as the ones in that directory.
 
 ## What was varied
 
@@ -161,6 +161,14 @@ demand; the 31 startup times alone add up to about 1.5 hours. A v6e-1 VM bills w
 it exists, so check the current price for your zone first and delete the VM
 afterwards.
 
+### On the TPU VM: the procedure that was measured
+
+These are the commands of the published run. `setup.sh` installs uv, creates
+a Python 3.12 virtual environment at `~/uv_venv` with `uv venv`, and installs
+`vllm-torchtpu==0.33.0` into it with `uv pip install`. The measurement then
+runs inside that environment. It does not use the `pyproject.toml` of this
+directory, which covers only the summary, the figure and the linter.
+
 Copy `setup.sh`, `serve.sh` and `factorial_startup.py` to the home directory of
 the VM, then on the VM:
 
@@ -185,16 +193,52 @@ the Hugging Face cache. Run it only on a VM made for this.
 Output goes to `~/factorial/`: `results.jsonl`, `run_order.json`,
 `gold_summary.json`, `gold_manifest.json`, `manifests/` and `logs/`.
 
-To summarize, on any machine with Python 3:
+### Anywhere: summary and figure, with uv
+
+The summary and the figure need no TPU. This directory is a
+[uv](https://docs.astral.sh/uv/) project (`pyproject.toml`, `uv.lock`,
+Python 3.12, `matplotlib==3.11.2`):
 
 ```bash
-python summarize.py > results/factorial_summary.json   # reproduces the committed file
-python make_figure.py                                   # needs matplotlib; writes figures/
+uv sync
+uv run python summarize.py > results/factorial_summary.json
+uv run python make_figure.py        # writes figures/
 ```
+
+`summarize.py` reproduces the committed `results/factorial_summary.json` byte
+for byte. `make_figure.py` asks for the Hiragino Sans font, which macOS
+ships; elsewhere matplotlib falls back to another font, and the Japanese
+labels need a font that has them.
 
 For your own run, put your results in `results/` and your logs in
 `results/sanitized_logs.tgz`; `summarize.py` then reads the three log-derived
 fields from the logs.
+
+### Code style
+
+Python follows the [Google Python Style Guide][pyguide] and is formatted and
+linted with [ruff](https://docs.astral.sh/ruff/) using the settings in
+`pyproject.toml` (80 columns, Google docstrings, one import per line). Shell
+scripts follow the [Google Shell Style Guide][shguide].
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+```
+
+The scripts were restyled after the run. `factorial_startup.py`, `setup.sh`
+and `serve.sh` as they ran on 2026-12-18 are in the first commit of this
+directory; the restyling changed layout, names of
+local helpers, docstrings and comments, not the commands. Checked after the
+restyling: `parse_log` gives the same values as before on the 31 server logs;
+`prep`, `run` and `extra-a` make the same sequence of trial calls, and `run`
+reproduces `results/run_order.json`; `setup.sh` and `serve.sh` issue the same
+commands and write the same files as before when run against stub commands;
+`summarize.py` output and the two PNGs are byte-identical. The restyled
+scripts were not run again on a TPU VM.
+
+[pyguide]: https://google.github.io/styleguide/pyguide.html
+[shguide]: https://google.github.io/styleguide/shellguide.html
 
 ## What is and is not published
 
@@ -225,3 +269,4 @@ a log file that is not in this repository.
 | `results/log_derived.json` | three log-derived values per start |
 | `results/manifests/` | 93 file lists: 31 starts × before, running, after |
 | `results/pip_versions.txt`, `results/versions.json`, `results/setup_timings.txt` | installed versions and setup timestamps (unix seconds) |
+| `pyproject.toml`, `uv.lock`, `.python-version` | uv project for the summary, the figure and ruff |
