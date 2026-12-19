@@ -1,0 +1,2276 @@
+{
+  "source": "results/ (measured 2026-12-18 UTC, TPU v6e-1, europe-west4-a, on-demand, vllm-torchtpu 0.33.0)",
+  "definition": "startup_seconds: from launching serve.sh until GET /health first returns 200, polled every 2 s. Before every factorial start the server is stopped, the four locations (tier3, vllm, xla, /dev/shm/torch_tpu_cache) are removed and the 'gold' parts of the cell are restored with cp -a.",
+  "note": "other_s_median is a remainder (median startup minus the three medians above it), not a measured phase. A2 and A3 removed the model directory, but their logs have no weight download record, so they are not treated as starts with a download.",
+  "gold": {
+    "tier3": {
+      "files": 169,
+      "mb": 410.9
+    },
+    "vllm": {
+      "files": 535,
+      "mb": 1183.2
+    },
+    "shm": {
+      "files": 338,
+      "mb": 410.9
+    }
+  },
+  "seed_and_order": 20261219,
+  "prep_and_extra": [
+    {
+      "trial_id": "A1",
+      "label": "A: no model cache, all empty",
+      "started_utc": "2026-12-18T15:33:16Z",
+      "startup_seconds": 390.57,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 159,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 23.22,
+      "helper_functions_first_pass_sum_s": 91.28,
+      "backbone_second_compile_s": 160.6,
+      "init_engine_s": 276.99,
+      "init_engine_compilation_s": 161.03,
+      "weights_load_s": 5.88,
+      "weights_download_s": 60.46542,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        9.19,
+        17.32,
+        16.25,
+        18.1,
+        17.96,
+        16.94,
+        18.68,
+        17.33,
+        20.49
+      ]
+    },
+    {
+      "trial_id": "E0",
+      "label": "all empty, model cached",
+      "started_utc": "2026-12-18T15:39:49Z",
+      "startup_seconds": 318.07,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 158,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 316,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.59,
+      "helper_functions_first_pass_sum_s": 89.72,
+      "backbone_second_compile_s": 158.32,
+      "init_engine_s": 272.39,
+      "init_engine_compilation_s": 158.76,
+      "weights_load_s": 5.86,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.96,
+        16.89,
+        15.93,
+        17.68,
+        17.71,
+        16.84,
+        18.68,
+        17.35,
+        20.15
+      ]
+    },
+    {
+      "trial_id": "K1",
+      "label": "keep everything (process restart)",
+      "started_utc": "2026-12-18T15:45:09Z",
+      "startup_seconds": 224.34,
+      "before": {
+        "tier3": {
+          "files": 158,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 316,
+          "mb": 282.7
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 168,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 291,
+          "mb": 896.4
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 336,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.93,
+      "helper_functions_first_pass_sum_s": 29.94,
+      "backbone_second_compile_s": 156.05,
+      "init_engine_s": 190.93,
+      "init_engine_compilation_s": 156.47,
+      "weights_load_s": 5.24,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 8,
+      "directly_load_lines": 1,
+      "compile_range_s": [
+        16.43,
+        15.75,
+        17.48,
+        16.19,
+        17.76,
+        17.79,
+        16.89,
+        19.95
+      ]
+    },
+    {
+      "trial_id": "K2",
+      "label": "keep everything (process restart)",
+      "started_utc": "2026-12-18T15:48:55Z",
+      "startup_seconds": 74.39,
+      "before": {
+        "tier3": {
+          "files": 168,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 291,
+          "mb": 896.4
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 336,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 413,
+          "mb": 1039.8
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.9,
+      "helper_functions_first_pass_sum_s": 30.36,
+      "backbone_second_compile_s": 6.15,
+      "init_engine_s": 40.81,
+      "init_engine_compilation_s": 6.59,
+      "weights_load_s": 5.83,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": []
+    },
+    {
+      "trial_id": "K3",
+      "label": "keep everything (process restart)",
+      "started_utc": "2026-12-18T15:50:11Z",
+      "startup_seconds": 72.29,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 413,
+          "mb": 1039.8
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.91,
+      "helper_functions_first_pass_sum_s": 30.26,
+      "backbone_second_compile_s": 6.17,
+      "init_engine_s": 40.72,
+      "init_engine_compilation_s": 6.58,
+      "weights_load_s": 5.19,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": []
+    },
+    {
+      "trial_id": "A2",
+      "label": "A: no model cache, all empty",
+      "started_utc": "2026-12-18T17:03:48Z",
+      "startup_seconds": 310.07,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 159,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.37,
+      "helper_functions_first_pass_sum_s": 87.59,
+      "backbone_second_compile_s": 154.7,
+      "init_engine_s": 266.41,
+      "init_engine_compilation_s": 155.17,
+      "weights_load_s": 5.41,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.93,
+        16.53,
+        15.7,
+        17.24,
+        17.3,
+        16.37,
+        17.97,
+        16.86,
+        19.76
+      ]
+    },
+    {
+      "trial_id": "A3",
+      "label": "A: no model cache, all empty",
+      "started_utc": "2026-12-18T17:09:01Z",
+      "startup_seconds": 318.07,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 159,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.37,
+      "helper_functions_first_pass_sum_s": 90.4,
+      "backbone_second_compile_s": 158.87,
+      "init_engine_s": 273.53,
+      "init_engine_compilation_s": 159.3,
+      "weights_load_s": 5.67,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.88,
+        16.96,
+        16.15,
+        17.84,
+        17.56,
+        16.79,
+        18.75,
+        17.04,
+        20.43
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "vllm": 0,
+      "tier3": 0,
+      "tier2": 0,
+      "startup_seconds": [
+        318.27,
+        314.07,
+        312.21
+      ],
+      "median_s": 314.07,
+      "order_index": [
+        2,
+        8,
+        12
+      ],
+      "backbone_first_torch_compile_s_median": 22.65,
+      "helper_functions_first_pass_sum_s_median": 88.78,
+      "backbone_second_compile_s_median": 156.38,
+      "init_engine_s_median": 269.66,
+      "other_s_median": 46.26,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "after_files": [
+        {
+          "tier3": 158,
+          "vllm": 149,
+          "shm": 316
+        },
+        {
+          "tier3": 159,
+          "vllm": 149,
+          "shm": 318
+        },
+        {
+          "tier3": 159,
+          "vllm": 149,
+          "shm": 318
+        }
+      ]
+    },
+    {
+      "vllm": 0,
+      "tier3": 0,
+      "tier2": 1,
+      "startup_seconds": [
+        196.04,
+        196.04,
+        196.04
+      ],
+      "median_s": 196.04,
+      "order_index": [
+        15,
+        6,
+        17
+      ],
+      "backbone_first_torch_compile_s_median": 18.31,
+      "helper_functions_first_pass_sum_s_median": 31.25,
+      "backbone_second_compile_s_median": 99.58,
+      "init_engine_s_median": 150.7,
+      "other_s_median": 46.9,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "after_files": [
+        {
+          "tier3": 0,
+          "vllm": 149,
+          "shm": 338
+        },
+        {
+          "tier3": 0,
+          "vllm": 149,
+          "shm": 338
+        },
+        {
+          "tier3": 0,
+          "vllm": 149,
+          "shm": 338
+        }
+      ]
+    },
+    {
+      "vllm": 0,
+      "tier3": 1,
+      "tier2": 0,
+      "startup_seconds": [
+        200.04,
+        206.05,
+        202.49
+      ],
+      "median_s": 202.49,
+      "order_index": [
+        1,
+        13,
+        9
+      ],
+      "backbone_first_torch_compile_s_median": 18.5,
+      "helper_functions_first_pass_sum_s_median": 34.73,
+      "backbone_second_compile_s_median": 104.1,
+      "init_engine_s_median": 159.06,
+      "other_s_median": 45.16,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "after_files": [
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 318
+        },
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 318
+        },
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 318
+        }
+      ]
+    },
+    {
+      "vllm": 0,
+      "tier3": 1,
+      "tier2": 1,
+      "startup_seconds": [
+        192.04,
+        192.04,
+        190.47
+      ],
+      "median_s": 192.04,
+      "order_index": [
+        5,
+        19,
+        23
+      ],
+      "backbone_first_torch_compile_s_median": 18.09,
+      "helper_functions_first_pass_sum_s_median": 30.77,
+      "backbone_second_compile_s_median": 97.92,
+      "init_engine_s_median": 148.28,
+      "other_s_median": 45.26,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "after_files": [
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 338
+        },
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 338
+        },
+        {
+          "tier3": 169,
+          "vllm": 149,
+          "shm": 338
+        }
+      ]
+    },
+    {
+      "vllm": 1,
+      "tier3": 0,
+      "tier2": 0,
+      "startup_seconds": [
+        132.37,
+        136.03,
+        134.03
+      ],
+      "median_s": 134.03,
+      "order_index": [
+        11,
+        3,
+        4
+      ],
+      "backbone_first_torch_compile_s_median": 3.01,
+      "helper_functions_first_pass_sum_s_median": 89.6,
+      "backbone_second_compile_s_median": 6.41,
+      "init_engine_s_median": 100.63,
+      "other_s_median": 35.01,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "after_files": [
+        {
+          "tier3": 150,
+          "vllm": 657,
+          "shm": 300
+        },
+        {
+          "tier3": 149,
+          "vllm": 657,
+          "shm": 298
+        },
+        {
+          "tier3": 150,
+          "vllm": 657,
+          "shm": 300
+        }
+      ]
+    },
+    {
+      "vllm": 1,
+      "tier3": 0,
+      "tier2": 1,
+      "startup_seconds": [
+        76.02,
+        74.41,
+        74.02
+      ],
+      "median_s": 74.41,
+      "order_index": [
+        14,
+        21,
+        18
+      ],
+      "backbone_first_torch_compile_s_median": 2.97,
+      "helper_functions_first_pass_sum_s_median": 30.62,
+      "backbone_second_compile_s_median": 6.21,
+      "init_engine_s_median": 41.4,
+      "other_s_median": 34.61,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "after_files": [
+        {
+          "tier3": 0,
+          "vllm": 657,
+          "shm": 338
+        },
+        {
+          "tier3": 0,
+          "vllm": 657,
+          "shm": 338
+        },
+        {
+          "tier3": 0,
+          "vllm": 657,
+          "shm": 338
+        }
+      ]
+    },
+    {
+      "vllm": 1,
+      "tier3": 1,
+      "tier2": 0,
+      "startup_seconds": [
+        78.32,
+        78.4,
+        80.02
+      ],
+      "median_s": 78.4,
+      "order_index": [
+        24,
+        22,
+        20
+      ],
+      "backbone_first_torch_compile_s_median": 2.95,
+      "helper_functions_first_pass_sum_s_median": 34.67,
+      "backbone_second_compile_s_median": 6.36,
+      "init_engine_s_median": 45.44,
+      "other_s_median": 34.42,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "after_files": [
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 298
+        },
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 300
+        },
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 300
+        }
+      ]
+    },
+    {
+      "vllm": 1,
+      "tier3": 1,
+      "tier2": 1,
+      "startup_seconds": [
+        74.02,
+        74.02,
+        72.39
+      ],
+      "median_s": 74.02,
+      "order_index": [
+        16,
+        7,
+        10
+      ],
+      "backbone_first_torch_compile_s_median": 2.98,
+      "helper_functions_first_pass_sum_s_median": 30.58,
+      "backbone_second_compile_s_median": 6.34,
+      "init_engine_s_median": 41.42,
+      "other_s_median": 34.12,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "after_files": [
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 338
+        },
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 338
+        },
+        {
+          "tier3": 169,
+          "vllm": 657,
+          "shm": 338
+        }
+      ]
+    }
+  ],
+  "trials": [
+    {
+      "trial_id": "F01_V0T31T20_r1",
+      "label": "V=empty T3=gold T2=empty",
+      "started_utc": "2026-12-18T15:56:42Z",
+      "startup_seconds": 200.04,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.8
+        }
+      },
+      "backbone_first_torch_compile_s": 18.44,
+      "helper_functions_first_pass_sum_s": 34.27,
+      "backbone_second_compile_s": 102.79,
+      "init_engine_s": 157.2,
+      "init_engine_compilation_s": 103.28,
+      "weights_load_s": 5.65,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.57,
+        10.51,
+        9.78,
+        10.77,
+        11.05,
+        10.06,
+        11.26,
+        10.18,
+        11.38
+      ],
+      "order_index": 1,
+      "rep": 1
+    },
+    {
+      "trial_id": "F02_V0T30T20_r1",
+      "label": "V=empty T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:00:03Z",
+      "startup_seconds": 318.27,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 158,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 316,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.65,
+      "helper_functions_first_pass_sum_s": 90.53,
+      "backbone_second_compile_s": 160.08,
+      "init_engine_s": 275.18,
+      "init_engine_compilation_s": 160.55,
+      "weights_load_s": 5.66,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.91,
+        17.02,
+        16.16,
+        17.85,
+        18.04,
+        16.87,
+        18.9,
+        17.42,
+        20.48
+      ],
+      "order_index": 2,
+      "rep": 1
+    },
+    {
+      "trial_id": "F03_V1T30T20_r2",
+      "label": "V=gold T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:05:28Z",
+      "startup_seconds": 136.03,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 149,
+          "mb": 146.5
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 298,
+          "mb": 146.5
+        }
+      },
+      "backbone_first_torch_compile_s": 3.01,
+      "helper_functions_first_pass_sum_s": 89.81,
+      "backbone_second_compile_s": 6.41,
+      "init_engine_s": 100.84,
+      "init_engine_compilation_s": 6.87,
+      "weights_load_s": 6.1,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 3,
+      "rep": 2
+    },
+    {
+      "trial_id": "F04_V1T30T20_r3",
+      "label": "V=gold T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:07:51Z",
+      "startup_seconds": 134.03,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 150,
+          "mb": 146.6
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 300,
+          "mb": 146.6
+        }
+      },
+      "backbone_first_torch_compile_s": 3.01,
+      "helper_functions_first_pass_sum_s": 89.6,
+      "backbone_second_compile_s": 6.43,
+      "init_engine_s": 100.63,
+      "init_engine_compilation_s": 6.87,
+      "weights_load_s": 5.38,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 4,
+      "rep": 3
+    },
+    {
+      "trial_id": "F05_V0T31T21_r1",
+      "label": "V=empty T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:10:09Z",
+      "startup_seconds": 192.04,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 18.09,
+      "helper_functions_first_pass_sum_s": 30.42,
+      "backbone_second_compile_s": 97.91,
+      "init_engine_s": 148.17,
+      "init_engine_compilation_s": 98.33,
+      "weights_load_s": 5.54,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.53,
+        10.33,
+        9.15,
+        10.57,
+        10.52,
+        9.23,
+        10.93,
+        9.25,
+        10.83
+      ],
+      "order_index": 5,
+      "rep": 1
+    },
+    {
+      "trial_id": "F06_V0T30T21_r2",
+      "label": "V=empty T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:13:23Z",
+      "startup_seconds": 196.04,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 18.31,
+      "helper_functions_first_pass_sum_s": 31.25,
+      "backbone_second_compile_s": 99.26,
+      "init_engine_s": 150.58,
+      "init_engine_compilation_s": 99.69,
+      "weights_load_s": 5.21,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.53,
+        10.49,
+        9.28,
+        10.76,
+        10.66,
+        9.35,
+        11.04,
+        9.37,
+        10.94
+      ],
+      "order_index": 6,
+      "rep": 2
+    },
+    {
+      "trial_id": "F07_V1T31T21_r2",
+      "label": "V=gold T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:16:48Z",
+      "startup_seconds": 74.02,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.98,
+      "helper_functions_first_pass_sum_s": 30.58,
+      "backbone_second_compile_s": 6.34,
+      "init_engine_s": 41.42,
+      "init_engine_compilation_s": 6.78,
+      "weights_load_s": 5.1,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 7,
+      "rep": 2
+    },
+    {
+      "trial_id": "F08_V0T30T20_r2",
+      "label": "V=empty T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:18:04Z",
+      "startup_seconds": 314.07,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 159,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.73,
+      "helper_functions_first_pass_sum_s": 88.78,
+      "backbone_second_compile_s": 156.38,
+      "init_engine_s": 269.66,
+      "init_engine_compilation_s": 156.81,
+      "weights_load_s": 5.87,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.93,
+        16.61,
+        15.81,
+        17.4,
+        17.52,
+        16.56,
+        18.32,
+        17.12,
+        19.98
+      ],
+      "order_index": 8,
+      "rep": 2
+    },
+    {
+      "trial_id": "F09_V0T31T20_r3",
+      "label": "V=empty T3=gold T2=empty",
+      "started_utc": "2026-12-18T16:23:21Z",
+      "startup_seconds": 202.49,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.8
+        }
+      },
+      "backbone_first_torch_compile_s": 18.5,
+      "helper_functions_first_pass_sum_s": 34.73,
+      "backbone_second_compile_s": 104.1,
+      "init_engine_s": 159.06,
+      "init_engine_compilation_s": 104.57,
+      "weights_load_s": 5.33,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.58,
+        10.7,
+        9.84,
+        10.98,
+        11.26,
+        10.13,
+        11.37,
+        10.24,
+        11.56
+      ],
+      "order_index": 9,
+      "rep": 3
+    },
+    {
+      "trial_id": "F10_V1T31T21_r3",
+      "label": "V=gold T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:26:53Z",
+      "startup_seconds": 72.39,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.92,
+      "helper_functions_first_pass_sum_s": 30.49,
+      "backbone_second_compile_s": 6.19,
+      "init_engine_s": 41.0,
+      "init_engine_compilation_s": 6.63,
+      "weights_load_s": 5.35,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 10,
+      "rep": 3
+    },
+    {
+      "trial_id": "F11_V1T30T20_r1",
+      "label": "V=gold T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:28:12Z",
+      "startup_seconds": 132.37,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 150,
+          "mb": 146.6
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 300,
+          "mb": 146.6
+        }
+      },
+      "backbone_first_torch_compile_s": 2.95,
+      "helper_functions_first_pass_sum_s": 87.88,
+      "backbone_second_compile_s": 6.17,
+      "init_engine_s": 98.47,
+      "init_engine_compilation_s": 6.58,
+      "weights_load_s": 5.47,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 11,
+      "rep": 1
+    },
+    {
+      "trial_id": "F12_V0T30T20_r3",
+      "label": "V=empty T3=empty T2=empty",
+      "started_utc": "2026-12-18T16:30:27Z",
+      "startup_seconds": 312.21,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 159,
+          "mb": 282.7
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.7
+        }
+      },
+      "backbone_first_torch_compile_s": 22.13,
+      "helper_functions_first_pass_sum_s": 88.01,
+      "backbone_second_compile_s": 155.54,
+      "init_engine_s": 267.57,
+      "init_engine_compilation_s": 155.95,
+      "weights_load_s": 6.36,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        8.76,
+        16.54,
+        15.58,
+        17.14,
+        17.29,
+        16.38,
+        18.2,
+        16.92,
+        20.33
+      ],
+      "order_index": 12,
+      "rep": 3
+    },
+    {
+      "trial_id": "F13_V0T31T20_r2",
+      "label": "V=empty T3=gold T2=empty",
+      "started_utc": "2026-12-18T16:35:42Z",
+      "startup_seconds": 206.05,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 318,
+          "mb": 282.8
+        }
+      },
+      "backbone_first_torch_compile_s": 18.84,
+      "helper_functions_first_pass_sum_s": 35.28,
+      "backbone_second_compile_s": 106.26,
+      "init_engine_s": 162.18,
+      "init_engine_compilation_s": 106.69,
+      "weights_load_s": 5.33,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.62,
+        10.93,
+        9.96,
+        11.24,
+        11.52,
+        10.29,
+        11.69,
+        10.41,
+        11.8
+      ],
+      "order_index": 13,
+      "rep": 2
+    },
+    {
+      "trial_id": "F14_V1T30T21_r1",
+      "label": "V=gold T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:39:15Z",
+      "startup_seconds": 76.02,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.97,
+      "helper_functions_first_pass_sum_s": 30.72,
+      "backbone_second_compile_s": 6.21,
+      "init_engine_s": 41.4,
+      "init_engine_compilation_s": 6.63,
+      "weights_load_s": 6.24,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 14,
+      "rep": 1
+    },
+    {
+      "trial_id": "F15_V0T30T21_r1",
+      "label": "V=empty T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:40:34Z",
+      "startup_seconds": 196.04,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 18.27,
+      "helper_functions_first_pass_sum_s": 31.11,
+      "backbone_second_compile_s": 99.6,
+      "init_engine_s": 150.7,
+      "init_engine_compilation_s": 100.04,
+      "weights_load_s": 5.29,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.58,
+        10.54,
+        9.33,
+        10.75,
+        10.74,
+        9.42,
+        11.1,
+        9.42,
+        10.99
+      ],
+      "order_index": 15,
+      "rep": 1
+    },
+    {
+      "trial_id": "F16_V1T31T21_r1",
+      "label": "V=gold T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:43:59Z",
+      "startup_seconds": 74.02,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.99,
+      "helper_functions_first_pass_sum_s": 30.76,
+      "backbone_second_compile_s": 6.39,
+      "init_engine_s": 41.67,
+      "init_engine_compilation_s": 6.84,
+      "weights_load_s": 5.27,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 16,
+      "rep": 1
+    },
+    {
+      "trial_id": "F17_V0T30T21_r3",
+      "label": "V=empty T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:45:15Z",
+      "startup_seconds": 196.04,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 18.41,
+      "helper_functions_first_pass_sum_s": 31.39,
+      "backbone_second_compile_s": 99.58,
+      "init_engine_s": 151.12,
+      "init_engine_compilation_s": 100.01,
+      "weights_load_s": 5.72,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.59,
+        10.56,
+        9.33,
+        10.73,
+        10.68,
+        9.37,
+        11.09,
+        9.44,
+        11.0
+      ],
+      "order_index": 17,
+      "rep": 3
+    },
+    {
+      "trial_id": "F18_V1T30T21_r3",
+      "label": "V=gold T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:48:38Z",
+      "startup_seconds": 74.02,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.99,
+      "helper_functions_first_pass_sum_s": 30.62,
+      "backbone_second_compile_s": 6.38,
+      "init_engine_s": 41.51,
+      "init_engine_compilation_s": 6.82,
+      "weights_load_s": 5.3,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 18,
+      "rep": 3
+    },
+    {
+      "trial_id": "F19_V0T31T21_r2",
+      "label": "V=empty T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:49:56Z",
+      "startup_seconds": 192.04,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 18.13,
+      "helper_functions_first_pass_sum_s": 30.85,
+      "backbone_second_compile_s": 98.14,
+      "init_engine_s": 148.84,
+      "init_engine_compilation_s": 98.54,
+      "weights_load_s": 5.2,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.53,
+        10.44,
+        9.14,
+        10.59,
+        10.53,
+        9.23,
+        10.93,
+        9.24,
+        10.84
+      ],
+      "order_index": 19,
+      "rep": 2
+    },
+    {
+      "trial_id": "F20_V1T31T20_r3",
+      "label": "V=gold T3=gold T2=empty",
+      "started_utc": "2026-12-18T16:53:16Z",
+      "startup_seconds": 80.02,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 300,
+          "mb": 146.6
+        }
+      },
+      "backbone_first_torch_compile_s": 3.04,
+      "helper_functions_first_pass_sum_s": 34.87,
+      "backbone_second_compile_s": 6.41,
+      "init_engine_s": 45.73,
+      "init_engine_compilation_s": 6.85,
+      "weights_load_s": 6.43,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 20,
+      "rep": 3
+    },
+    {
+      "trial_id": "F21_V1T30T21_r2",
+      "label": "V=gold T3=empty T2=gold",
+      "started_utc": "2026-12-18T16:54:43Z",
+      "startup_seconds": 74.41,
+      "before": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 2.91,
+      "helper_functions_first_pass_sum_s": 30.2,
+      "backbone_second_compile_s": 6.14,
+      "init_engine_s": 40.68,
+      "init_engine_compilation_s": 6.59,
+      "weights_load_s": 5.4,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 21,
+      "rep": 2
+    },
+    {
+      "trial_id": "F22_V1T31T20_r2",
+      "label": "V=gold T3=gold T2=empty",
+      "started_utc": "2026-12-18T16:56:07Z",
+      "startup_seconds": 78.4,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 300,
+          "mb": 146.6
+        }
+      },
+      "backbone_first_torch_compile_s": 2.94,
+      "helper_functions_first_pass_sum_s": 34.44,
+      "backbone_second_compile_s": 6.33,
+      "init_engine_s": 45.15,
+      "init_engine_compilation_s": 6.78,
+      "weights_load_s": 5.85,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 22,
+      "rep": 2
+    },
+    {
+      "trial_id": "F23_V0T31T21_r3",
+      "label": "V=empty T3=gold T2=gold",
+      "started_utc": "2026-12-18T16:57:29Z",
+      "startup_seconds": 190.47,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 149,
+          "mb": 463.3
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 338,
+          "mb": 410.9
+        }
+      },
+      "backbone_first_torch_compile_s": 17.97,
+      "helper_functions_first_pass_sum_s": 30.77,
+      "backbone_second_compile_s": 97.92,
+      "init_engine_s": 148.28,
+      "init_engine_compilation_s": 98.34,
+      "weights_load_s": 5.42,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "918ec683ab"
+      ],
+      "saved_compiled_artifact_lines": 9,
+      "directly_load_lines": 0,
+      "compile_range_s": [
+        4.51,
+        10.36,
+        9.25,
+        10.53,
+        10.49,
+        9.31,
+        10.84,
+        9.33,
+        10.74
+      ],
+      "order_index": 23,
+      "rep": 3
+    },
+    {
+      "trial_id": "F24_V1T31T20_r1",
+      "label": "V=gold T3=gold T2=empty",
+      "started_utc": "2026-12-18T17:00:48Z",
+      "startup_seconds": 78.32,
+      "before": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 535,
+          "mb": 1183.2
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 0,
+          "mb": 0.0
+        }
+      },
+      "after": {
+        "tier3": {
+          "files": 169,
+          "mb": 410.9
+        },
+        "vllm": {
+          "files": 657,
+          "mb": 1326.6
+        },
+        "xla": {
+          "files": 0,
+          "mb": 0.0
+        },
+        "shm": {
+          "files": 298,
+          "mb": 146.5
+        }
+      },
+      "backbone_first_torch_compile_s": 2.95,
+      "helper_functions_first_pass_sum_s": 34.67,
+      "backbone_second_compile_s": 6.36,
+      "init_engine_s": 45.44,
+      "init_engine_compilation_s": 6.84,
+      "weights_load_s": 4.92,
+      "weights_download_s": null,
+      "torch_compile_cache_hash": [
+        "7dc464341f"
+      ],
+      "saved_compiled_artifact_lines": 0,
+      "directly_load_lines": 9,
+      "compile_range_s": [],
+      "order_index": 24,
+      "rep": 1
+    }
+  ]
+}
