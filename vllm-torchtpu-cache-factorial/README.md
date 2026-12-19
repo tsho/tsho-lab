@@ -234,8 +234,26 @@ restyling: `parse_log` gives the same values as before on the 31 server logs;
 `prep`, `run` and `extra-a` make the same sequence of trial calls, and `run`
 reproduces `results/run_order.json`; `setup.sh` and `serve.sh` issue the same
 commands and write the same files as before when run against stub commands;
-`summarize.py` output and the two PNGs are byte-identical. The restyled
-scripts were not run again on a TPU VM.
+`summarize.py` output and the two PNGs are byte-identical.
+
+The restyled scripts were then run once on a new TPU v6e-1 VM (2026-12-19,
+on-demand, `europe-west4-a`), as a check that they work, not as a
+measurement. Nothing under `results/` comes from this check.
+
+- `setup.sh` exited 0 and installed the same versions of `vllm-torchtpu`,
+  `torch`, `torch-tpu`, `libtpu`, `jax` and `transformers` as the published
+  run. Two transitive packages resolved to newer versions (`anthropic`
+  2.23.0, `filelock` 4.7.0; the published run had 2.22.0 and 4.6.2).
+- `python ~/factorial_startup.py --help` exited 0.
+- `python ~/factorial_startup.py extra-a --count 1` exited 0 with nothing on
+  stderr: one start with no model on disk and the four locations empty.
+  `serve.sh` started the server, `GET /health` returned 200 after 380.08 s
+  (weight download in the log: 57.01 s), the record, the three file lists and
+  the log were written with the same fields as the published records, and no
+  server process was left afterwards. The matching start of the published
+  run (A1) took 390.57 s.
+- Not run with the restyled code: `prep`, `run`, and starts that restore the
+  saved state.
 
 One difference in behaviour, in error handling only: in `trial`, the original
 caught every `Exception` around `tpu-info` and around stopping the server, and
