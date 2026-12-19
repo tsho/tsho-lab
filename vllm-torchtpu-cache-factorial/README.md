@@ -243,10 +243,10 @@ ignored a failed stop silently. The restyled code catches only the expected
 errors (`OSError` and `subprocess.SubprocessError` for `tpu-info`; `OSError`
 and `subprocess.TimeoutExpired` for the `SIGTERM` stop; `OSError` for the
 `SIGKILL` fallback) and prints a failed stop to stderr. Any other exception
-now ends the run instead of being ignored. In the published run the
-`tpu-info` branch was not taken: all 31 records have `tpu-info` output and
-none has "tpu-info failed". Whether a stop ever fell back to `SIGKILL` was
-not recorded by the original code.
+now ends the run instead of being ignored. All 31 records contain TPU chip
+output, indicating that the `tpu-info` exception handler was not triggered.
+Whether a stop ever fell back to `SIGKILL` was not recorded by the original
+code.
 
 [pyguide]: https://google.github.io/styleguide/pyguide.html
 [shguide]: https://google.github.io/styleguide/shellguide.html
