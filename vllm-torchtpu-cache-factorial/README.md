@@ -238,11 +238,12 @@ commands and write the same files as before when run against stub commands;
 
 The restyled scripts were then run once on a new TPU v6e-1 VM (2026-12-19,
 on-demand, `europe-west4-a`), as a check that they work, not as a
-measurement. Nothing under `results/` comes from this check.
+measurement. The VM existed for about 19 minutes. Nothing under `results/`
+comes from this check.
 
-- `setup.sh` exited 0 and installed the same versions of `vllm-torchtpu`,
-  `torch`, `torch-tpu`, `libtpu`, `jax` and `transformers` as the published
-  run. Two transitive packages resolved to newer versions (`anthropic`
+- `setup.sh` exited 0 in 31 s and installed the same Python (3.12.16) and
+  the same versions of `vllm-torchtpu`, `torch`, `torch-tpu`, `libtpu`, `jax`
+  and `transformers` as the published run. Two transitive packages resolved to newer versions (`anthropic`
   2.23.0, `filelock` 4.7.0; the published run had 2.22.0 and 4.6.2).
 - `python ~/factorial_startup.py --help` exited 0.
 - `python ~/factorial_startup.py extra-a --count 1` exited 0 with nothing on
@@ -250,10 +251,13 @@ measurement. Nothing under `results/` comes from this check.
   `serve.sh` started the server, `GET /health` returned 200 after 380.08 s
   (weight download in the log: 57.01 s), the record, the three file lists and
   the log were written with the same fields as the published records, and no
-  server process was left afterwards. The matching start of the published
-  run (A1) took 390.57 s.
-- Not run with the restyled code: `prep`, `run`, and starts that restore the
-  saved state.
+  server process was left afterwards. The start did not time out. The
+  matching start of the published run (A1) took 390.57 s.
+- File counts after this start: 158 in `tier3` and 316 in
+  `/dev/shm/torch_tpu_cache` (A1: 159 and 318); 149 in `vllm` and 0 in `xla`,
+  as in A1.
+- Not run with the restyled code: `prep`, `run` (the 24 starts), and starts
+  that restore the saved state.
 
 One difference in behaviour, in error handling only: in `trial`, the original
 caught every `Exception` around `tpu-info` and around stopping the server, and
